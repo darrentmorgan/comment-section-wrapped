@@ -9,7 +9,9 @@ import { CommentWall } from "./CommentWall";
 import { fmtInt } from "./format";
 import { VIBE_META, VIBE_ORDER } from "./vibes";
 import { Avatar } from "./mask";
+import { YouTubeSource } from "./YouTubeNotice";
 import { AMBIENT } from "./ambient";
+import { isMadeUpChannel } from "@/lib/util";
 import { replayDateLabel, videosOpened } from "./progress";
 
 const STEPS: { id: Stage; label: string }[] = [
@@ -32,6 +34,7 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
   peak.current = finished ? s.result!.totals.comments : Math.max(peak.current, s.fetched);
   const big = peak.current;
   const readFrac = s.total > 0 ? Math.min(1, s.done / s.total) : 0;
+  const madeUp = isMadeUpChannel(s.channel);
   const replayDate = s.replayId ? replayDateLabel(s.replayId) : null;
 
   // live vibe tally from the stream of samples
@@ -83,17 +86,19 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
       <CommentWall feed={s.samples} seq={s.seq} streamer={streamer} intensity={intensity} ambient={AMBIENT} preseed className="absolute inset-0 -z-10" />
       <div className="absolute inset-0 -z-10 bg-ink/[0.86] max-sm:bg-ink/[0.93]" />
 
+      <h1 className="sr-only">Reading the comments</h1>
       {/* stage rail */}
       <header className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-[max(1.25rem,4vw)] pt-[4.25rem]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {s.channel && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2.5 rounded-[3px] border border-bone/15 bg-ink py-1 pl-1 pr-4">
               <Avatar name={s.channel.title} src={s.channel.avatar || undefined} size={32} alwaysShow />
               <span className="display-soft max-w-[22ch] truncate text-[15px]">{s.channel.title}</span>
-              <span className="max-w-[18ch] truncate text-[13px] text-mute">{s.channel.handle}</span>
+              <span className="max-w-[18ch] truncate text-[13px] text-mute max-sm:hidden">{s.channel.handle}</span>
             </motion.div>
           )}
-          {s.replayId && (
+          {madeUp && <span className="border border-critical/70 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-critical">Demo: made-up channel and comments</span>}
+          {s.replayId && !madeUp && (
             <span className="border border-bone/15 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-mute">
               {replayDate ? `Replay of a live run, ${replayDate}` : "Replay of a live run"}
             </span>
@@ -120,6 +125,8 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
         </ol>
       </header>
 
+      {!madeUp && <YouTubeSource className="mx-auto w-full max-w-[1280px] px-[max(1.25rem,4vw)] pt-3 text-[13px] text-mute" />}
+
       {/* money shot */}
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center px-[max(1.25rem,4vw)] py-4 text-center">
         <div className="display tabular-nums text-[clamp(3.4rem,12.5vmin,11rem)] leading-[0.9] text-bone">
@@ -133,14 +140,14 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
           <Stat label="commenters">
             {commenters === undefined ? <span className="text-mute">&mdash;</span> : <LiveNumber value={commenters} format={fmtInt} rate={9} />}
           </Stat>
-          <Stat label={s.replayId ? "seconds in the real run" : "seconds elapsed"}>
+          <Stat label={madeUp ? "seconds, estimated" : s.replayId ? "seconds in the real run" : "seconds elapsed"}>
             {s.replayId ? (
               <LiveNumber value={(s.recordedMs ?? s.serverElapsedMs) / 1000} format={(n) => n.toFixed(1)} rate={9} />
             ) : (
               <Clock startedAt={s.startedAt} endAt={s.finishedAt} />
             )}
           </Stat>
-          <Stat label="spent so far" accent="#7fa88a">
+          <Stat label={madeUp ? "cost, estimated" : "spent so far"} accent="#7fa88a">
             <LiveNumber value={s.result ? s.result.usage.costUsd : s.costUsd} format={money6} rate={9} />
           </Stat>
           <Stat label="comments per second">

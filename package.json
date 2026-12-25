@@ -4,17 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && tsx scripts/write-headers.ts",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "showdown": "tsx scripts/showdown.ts",
-    "og": "tsx scripts/og-image.tsx"
+    "demo": "tsx scripts/build-demo.ts",
+    "og": "tsx scripts/og-image.tsx",
+    "walk": "node scripts/walk-demo.mjs"
   },
   "dependencies": {
     "motion": "^12.43.0",
-    "next": "15.5.27",
+    "next": "15.5.31",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
@@ -25,10 +27,12 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.5.27",
+    "eslint-config-next": "15.5.31",
+    "playwright": "1.66.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   }
 }

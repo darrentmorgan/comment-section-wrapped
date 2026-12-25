@@ -27,7 +27,7 @@ export function videosOpened(fetched: number, videos: { commentCount: number }[]
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "14 Oct 2026" from a saved run id like mrbeast-20261014-153500, or null when the id has no date stamp. */
+/** "14 Oct 2026" from a saved run id like somechannel-20261014-153500, or null when the id has no date stamp. */
 export function replayDateLabel(id: string | null | undefined): string | null {
   const m = /-(\d{4})(\d{2})(\d{2})-\d{6}(?:-\d+)?$/.exec(id ?? "");
   if (!m) return null;
@@ -45,4 +45,10 @@ export function replayParam(search: string): { id: string | null; debug: boolean
   const raw = p.get("replay")?.trim() ?? "";
   const id = raw && SAFE_ID.test(raw) && !raw.includes("..") ? raw : null;
   return { id, debug: p.get("debug") === "1" };
+}
+
+/** Space pauses the story, except on a focused control, where it must press that control. */
+export function spacePausesStory(target: EventTarget | null): boolean {
+  const el = target as { matches?: (selector: string) => boolean } | null;
+  return !el?.matches?.("button, a, input, select");
 }

@@ -5,17 +5,17 @@ import { buildPersonas, computeMostLoyal, computeTotals, perVideoStats, personaE
 import {
   ScaledownError,
   createClassifier,
-  profileTokens,
   scaledownConfigFromEnv,
   summarizeVerdict,
-  usdForTokens,
   type Outcome,
   type ScaledownConfig,
 } from "./scaledown";
 import { createClassifier as createOpenrouterClassifier, summarizeVerdict as summarizeOpenrouterVerdict, DEFAULT_MODEL } from "./openrouter";
 import { YoutubeError, collectChannelComments } from "./youtube";
 import { generateDemo } from "./demo";
-import { SCALEDOWN_USD_PER_M_INPUT, estimateTokens, sentimentFromScores } from "./vibes";
+import { assertLiveTool } from "./liveTool";
+import { demoEvents } from "./demoRun";
+import { sentimentFromScores } from "./vibes";
 import { DEFAULT_COMMENTS_PER_VIDEO, DEFAULT_MAX_VIDEOS, pool, sleep as defaultSleep } from "./util";
 
 
@@ -48,7 +48,7 @@ function scrub(msg: string, keys: string[] = []): string {
 
 export function describeError(e: unknown): string {
   if (e instanceof YoutubeError) {
-    if (e.reason === "quotaExceeded" || e.reason === "dailyLimitExceeded") return "The YouTube API daily quota is used up. Come back after midnight Pacific, or watch the recorded run.";
+    if (e.reason === "quotaExceeded" || e.reason === "dailyLimitExceeded") return "The YouTube API daily quota is used up. Come back after midnight Pacific, or watch the demo.";
     if (e.reason === "keyInvalid" || e.reason === "accessNotConfigured") return "YouTube rejected the API key. Check your YouTube key and that YouTube Data API v3 is enabled.";
     return scrub(e.message);
   }
@@ -82,6 +82,7 @@ export async function runAnalysis(req: AnalyzeRequest, emit: (e: ProgressEvent) 
     emit(e.type === "error" || e.type === "status" ? { ...e, message: scrub(e.message, keys) } : e);
   };
   try {
+    if (!req.demo) assertLiveTool();
     const selected = selectProvider(req, env);
     const ytKey = env.YOUTUBE_API_KEY?.trim();
     const live = !req.demo && !!selected && !!ytKey;
@@ -181,7 +182,7 @@ async function runLive(req: AnalyzeRequest, selected: ProviderConfig, ytKey: str
   if (classified.length === 0) {
     throw new Error(
       fetched > 0
-        ? `${label} could not classify any of the comments. Try again in a minute, or watch the recorded run.`
+        ? `${label} could not classify any of the comments. Try again in a minute, or watch the demo.`
         : "No comments could be read from that channel (comments may be disabled).",
     );
   }
@@ -280,106 +281,19 @@ export async function upgradeVerdicts(
 
 // ------------------------------------------------------------------ demo
 
-const smooth = (x: number) => Math.min(1, Math.max(0, x));
-/** Slightly bursty progress curve, still monotonic enough after max() with the previous value. */
-const curve = (x: number) => smooth(x + 0.035 * Math.sin(x * Math.PI * 9) * (1 - x));
-
+/** Replays the made-up channel, squeezed or stretched to `demoDurationMs`. */
 async function runDemo(req: AnalyzeRequest, emit: (e: ProgressEvent) => void, opts: RunOptions, banner: string) {
   const sleep = opts.sleep ?? defaultSleep;
   const D = Math.max(50, opts.demoDurationMs ?? 12000);
-  const data = generateDemo({ maxVideos: req.maxVideos, maxCommentsPerVideo: req.maxCommentsPerVideo });
-
-  // YouTube returns newest video first, newest comment first.
-  const vidRank = new Map(data.videos.map((v, i) => [v.id, i]));
-  const order = [...data.comments].sort((a, b) => (vidRank.get(a.videoId)! - vidRank.get(b.videoId)!) || (a.publishedAt < b.publishedAt ? 1 : -1));
-  const total = order.length;
-
-  emit({ type: "status", stage: "resolving", message: `${banner}. Finding the channel…` });
-  await sleep(D * 0.05);
-  emit({ type: "channel", channel: data.channel });
-  emit({ type: "status", stage: "videos", message: "Listing recent videos…" });
-  await sleep(D * 0.04);
-  emit({ type: "videos", videos: data.videos });
-  emit({ type: "status", stage: "comments", message: `Reading comments from ${data.videos.length} videos…` });
-
-  const mainMs = D * 0.8;
-  const tick = Math.max(10, Math.round(D / 150));
-  const classifyStart = 0.12; // classification begins shortly after the first comments land
-  const fetchEnd = 0.55; // fetching finishes at this fraction of the main phase
-  const t0 = Date.now();
-  let fetchedN = 0;
-  let doneN = 0;
-  let tokens = 0;
-  let calls = 0;
-  let announcedClassify = false;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const profile = profileTokens();
-
-  while (true) {
-    const elapsed = Date.now() - t0;
-    const x = Math.min(1, elapsed / mainMs);
-    const targetFetched = Math.round(total * curve(Math.min(1, x / fetchEnd)));
-    const targetDone = Math.min(targetFetched, Math.round(total * curve(Math.max(0, (x - classifyStart) / (1 - classifyStart)))));
-    const finalTick = x >= 1;
-    if (targetFetched > fetchedN || finalTick) {
-      fetchedN = finalTick ? total : Math.max(fetchedN, targetFetched);
-      emit({ type: "fetched", total: fetchedN });
+  const events = demoEvents(generateDemo({ maxVideos: req.maxVideos, maxCommentsPerVideo: req.maxCommentsPerVideo }), banner);
+  const scale = D / Math.max(1, events[events.length - 1].t);
+  let at = 0;
+  for (const { t, event } of events) {
+    const wait = t * scale - at;
+    if (wait >= 1) {
+      await sleep(wait);
+      at = t * scale;
     }
-    if (!announcedClassify && fetchedN > 0 && x >= classifyStart) {
-      announcedClassify = true;
-      emit({ type: "status", stage: "classifying", message: `Classifying ${total.toLocaleString("en-US")} comments with ScaleDown…` });
-    }
-    const goal = finalTick ? total : targetDone;
-    if (goal > doneN) {
-      // Batches of 50, like the real client: bill the label profile once per batch.
-      for (let i = doneN; i < goal; i += 50) {
-        const end = Math.min(goal, i + 50);
-        let t = profile;
-        for (let j = i; j < end; j++) t += estimateTokens(order[j].text.length);
-        tokens += t;
-        calls++;
-      }
-      const picks: ClassifiedComment[] = [];
-      for (let k = 0; k < 14 && picks.length < SAMPLE_PER_BATCH; k++) {
-        const c = order[doneN + Math.floor(rnd() * (goal - doneN))];
-        if (c.text.length >= 18 && c.text.length <= 120 && !picks.includes(c)) picks.push(c);
-      }
-      doneN = goal;
-      emit({
-        type: "classified",
-        done: doneN,
-        total,
-        costUsd: usdForTokens(tokens),
-        elapsedMs: Math.max(0, elapsed - mainMs * classifyStart),
-        sample: picks,
-      });
-    }
-    if (finalTick && doneN >= total) break;
-    await sleep(tick);
+    emit(event);
   }
-  const classifyMs = Math.max(1, Date.now() - t0 - mainMs * classifyStart);
-
-  emit({ type: "status", stage: "profiling", message: "Profiling commenters…" });
-  await sleep(D * 0.06);
-  const personas = buildPersonas(data.comments);
-  const result: WrappedResult = {
-    channel: data.channel,
-    videos: data.videos,
-    totals: computeTotals(data.comments),
-    personas,
-    topComments: topComments(data.comments),
-    perVideo: perVideoStats(data.comments, data.videos),
-    usage: {
-      inputTokens: tokens,
-      // SIMULATED: same math as the live path (tokens x $0.05/M), applied to synthetic comments.
-      costUsd: (tokens * SCALEDOWN_USD_PER_M_INPUT) / 1_000_000,
-      elapsedMs: Math.round(classifyMs),
-      classifyCalls: calls,
-    },
-    demo: true,
-  };
-  await sleep(D * 0.04);
-  emit({ type: "result", result });
-  emit({ type: "status", stage: "done", message: "Done." });
 }

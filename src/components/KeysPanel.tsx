@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { clearKeys, type Keys } from "@/lib/keystore";
 import { checkOpenRouterKey, checkScaleDownKey, checkYouTubeKey, type KeyCheckResult } from "@/lib/keycheck";
+import { clearCommentCache } from "@/lib/youtube";
 import { startOpenRouterSignIn } from "@/lib/openrouterAuth";
 
 export interface KeysPanelProps {
@@ -67,6 +68,7 @@ export function KeysPanel({ keys, onChange, remember, onRemember, callbackError 
   const forget = () => {
     checkGeneration.current++;
     clearKeys();
+    clearCommentCache();
     setResults({});
     setTesting(false);
     setShowScaleDown(false);

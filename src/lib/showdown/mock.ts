@@ -7,15 +7,15 @@ import { mulberry32 } from "./stats";
 import { SAVED_ID, summarize } from "./summarize";
 
 const FUNNY_TEXT = [
-  "bro really said 'I'll do it for free' and then did it for a million dollars",
-  "this is the 4th time I have watched this and I am still not on the list",
-  "你好 from Brazil, great video!!! 😂😂😂",
+  "the ladder has more screen time than the host and it earned it",
+  "watched this four times and the paint is still wet",
+  "你好 from the sofa, great video!!! 😂😂😂",
   "first. no wait, second. okay I give up",
-  "my dog watched this whole thing and now he wants a challenge",
-  "is the ending real or did the lighting guy get a bonus",
+  "my dog watched all of it and now he wants a shed",
+  "did the wall fall down on purpose or was that Tuesday",
   "😭😭😭🔥🔥🔥",
-  "can we get a part 2 where nobody wins anything",
-  "I came here for the money and stayed for the confusion",
+  "can we get a part two where nothing gets painted",
+  "I came for the tips and stayed for the confusion",
   "this feels like a Tuesday",
 ];
 
@@ -78,7 +78,7 @@ export function mockShowdown(runId = "mock", sampleSize = 200): { summary: Showd
     runId,
     createdAt: new Date(0).toISOString(),
     seed: 99,
-    totalComments: 59751,
+    totalComments: 20000,
     items,
     refereeIds,
     weights: new Map(items.map((i) => [i.id, 1 / items.length] as const)),

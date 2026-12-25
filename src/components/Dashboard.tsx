@@ -1,6 +1,8 @@
 "use client";
 
 import { SiteFooter } from "./SiteFooter";
+import { YouTubeSource } from "./YouTubeNotice";
+import { liveToolEnabled } from "@/lib/liveTool";
 
 import { useState } from "react";
 import { motion } from "motion/react";
@@ -8,7 +10,7 @@ import type { Persona, PersonaKind, WrappedResult } from "@/lib/types";
 import { type ShowdownView, ran } from "./showdown";
 import { ShowdownTable } from "./ShowdownTable";
 import { MiniArc } from "./ArcTimeline";
-import { fmtDuration, fmtInt, fmtMoney, fmtMonth, pct } from "./format";
+import { fmtDay, fmtDuration, fmtInt, fmtMoney, fmtMonth, pct } from "./format";
 import { usePhone, usePortrait } from "./usePortrait";
 import { Avatar, CommentText, Handle } from "./mask";
 import { KIND_META, VIBE_META, VIBE_ORDER, sentColor, spread } from "./vibes";
@@ -68,21 +70,23 @@ export function Dashboard({ result: r, onReplay, onReset, showdown }: { result: 
             <Avatar name={r.channel.title} src={r.channel.avatar || undefined} size={64} alwaysShow />
             <div>
               <h1 className="display text-[clamp(2.2rem,6.5vmin,4.8rem)]">{r.channel.title} Wrapped</h1>
-              <p className="mt-1 text-mute">{r.channel.handle}{r.demo ? " · demo data, all names fictional" : ""}</p>
+              <p className="mt-1 text-mute">{r.channel.handle}{r.demo ? " · a made-up channel. Every name, comment and count is invented." : ""}</p>
             </div>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <button onClick={onReplay} className="border border-bone/25 px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-bone/60">Replay story</button>
-            <button onClick={onReset} className="bg-bone px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-opacity hover:opacity-85">Analyze another channel</button>
+            <button onClick={onReset} className="bg-bone px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-opacity hover:opacity-85">{liveToolEnabled() ? "Analyze another channel" : "Back to the start"}</button>
           </div>
         </div>
+
+        {!r.demo && <YouTubeSource className="mt-4 text-sm text-mute" />}
 
         <section className="mt-10 grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-4">
           {[
             ["comments read", fmtInt(r.totals.comments), undefined],
             ["commenters profiled", fmtInt(r.totals.commenters), undefined],
-            ["total cost", fmtMoney(u.costUsd, u.costUsd < 0.1 ? 4 : 2), "#7fa88a"],
-            [r.demo ? "simulated classification time" : "classification time", fmtDuration(u.elapsedMs), "#7e98b0"],
+            [r.demo ? "estimated cost" : "total cost", fmtMoney(u.costUsd, u.costUsd < 0.1 ? 4 : 2), "#7fa88a"],
+            [r.demo ? "estimated reading time" : "classification time", fmtDuration(u.elapsedMs), "#7e98b0"],
           ].map(([label, val, color]) => (
             <div key={label} className="border-t border-bone/30 pt-4">
               <div className="display tabular-nums text-[clamp(2rem,5vmin,3.4rem)]" style={{ color }}>{val}</div>
@@ -119,15 +123,17 @@ export function Dashboard({ result: r, onReplay, onReset, showdown }: { result: 
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div>
                 <div className="display tabular-nums text-[clamp(1.8rem,4vmin,3rem)] text-supportive">{fmtMoney(u.costUsd, u.costUsd < 0.1 ? 4 : 2)}</div>
-                <div className="text-sm text-mute">as reported by the API</div>
+                <div className="text-sm text-mute">{r.demo ? "estimated from measured prices" : "as reported by the API"}</div>
               </div>
               <div>
                 <div className="display tabular-nums text-[clamp(1.8rem,4vmin,3rem)] text-question">{fmtDuration(u.elapsedMs)}</div>
-                <div className="text-sm text-mute">classification time</div>
+                <div className="text-sm text-mute">{r.demo ? "estimated from measured speed" : "classification time"}</div>
               </div>
             </div>
             <p className="mt-4 text-[13px] leading-snug text-mute">
-              {fmtInt(u.inputTokens)} input tokens across {fmtInt(u.classifyCalls)} calls. Nothing here is compared against an assumed price.
+              {r.demo
+                ? "These comments were never sent to a model. This is what a batch reader would cost, going by the test below."
+                : `${fmtInt(u.inputTokens)} input tokens across ${fmtInt(u.classifyCalls)} calls. Nothing here is compared against an assumed price.`}
             </p>
           </div>
         </section>
@@ -136,13 +142,14 @@ export function Dashboard({ result: r, onReplay, onReset, showdown }: { result: 
           <section className="mt-12 border-t border-bone/30 pt-4" aria-label="Model showdown">
             <h2 className="display-soft text-2xl">Model showdown</h2>
             <p className="mt-1 text-sm text-mute">
+              {showdown.separateSample && <b className="font-semibold text-bone">A real test, separate from the made-up channel on this page. I ran it{showdown.measuredAt ? ` on ${fmtDay(showdown.measuredAt)}` : ""} on real comments that are not shown here. </b>}
               The same {fmtInt(showdown.sampleSize)} comments, sent to each reader. The per-comment readers got identical questions; the batch lane sent 50 comments per request, vibe only, so it is a different job.
               {showdown.simulated ? " SIMULATED: placeholder numbers." : ""} Agreement is with {showdown.refereeLabel ?? "the referee model"}, not accuracy, and a failed answer counts as a disagreement.
             </p>
             <ShowdownTable view={showdown} />
             {showdown.split && showdown.split.compared > 0 && (
               <p className="mt-3 text-sm text-mute">
-                {fmtInt(showdown.split.split)} of {fmtInt(showdown.split.compared)} comments split the models; the slides show the most split ones a viewer can read.
+                {fmtInt(showdown.split.split)} of {fmtInt(showdown.split.compared)} comments split the models{showdown.separateSample ? "." : "; the slides show the most split ones a viewer can read."}
               </p>
             )}
             {showdown.caveats.length > 0 && (
@@ -174,7 +181,7 @@ export function Dashboard({ result: r, onReplay, onReset, showdown }: { result: 
         )}
         {r.demo && (
           <p className="mt-12 border-t border-critical/60 pt-3 text-sm text-bone/90">
-            Demo mode: all data, names and comments are fictional and generated locally. Cost and time figures are simulated.
+            This is a demo. The channel, its videos, the people, their comments and every count are made up. Cost and time for the channel are estimates.{showdown?.separateSample ? " The model showdown is the one real part: my own measurements, from a separate test." : ""}
           </p>
         )}
         <div className="mt-12 border-t border-line"><SiteFooter /></div>

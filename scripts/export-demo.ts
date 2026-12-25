@@ -1,4 +1,6 @@
 // pnpm tsx scripts/export-demo.ts --run <id> --runs-dir <absolute path> --out public/demo
+// For a static copy on your own machine. YouTube's developer policy lets data fetched with an API key be stored for at
+// most 30 days, so delete the export by then and never commit it. The demo this repo ships is made up: see build-demo.ts.
 // Reads only replay events, the edited result, metadata and the final showdown. Never opens comments.jsonl.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -6,6 +8,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { maskHandleStrict, maskMentions } from "../src/lib/maskText";
 import { isSafeRunId, type TimedEvent } from "../src/lib/replay";
+import { assertRunNotExpired } from "../src/lib/runs";
 import { showdownResponse, type ShowdownResponse } from "../src/lib/showdown/response";
 import type { WrappedResult } from "../src/lib/types";
 import { hash32 } from "../src/lib/util";
@@ -136,6 +139,7 @@ async function main(): Promise<void> {
   const runsDir = arg("runs-dir");
   const outDir = arg("out");
   if (!id || !runsDir || !outDir) throw new Error("Usage: --run <id> --runs-dir <absolute path> --out public/demo");
+  await assertRunNotExpired(id, runsDir);
   const sizes = await exportDemo({ id, runsDir, outDir });
   for (const [file, bytes] of Object.entries(sizes)) console.log(`${file}.json: ${bytes} bytes (${(bytes / 1024).toFixed(1)} KiB)`);
 }

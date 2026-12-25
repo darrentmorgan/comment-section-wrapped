@@ -35,7 +35,7 @@ describe("generateDemo", () => {
   });
 
   it("only uses fictional handles and no real links", () => {
-    expect(data.comments.every((c) => c.authorName.startsWith("@"))).toBe(true);
+    expect(data.comments.every((c) => /^@.+_demo$/.test(c.authorName))).toBe(true);
     expect(data.comments.some((c) => /https?:\/\//.test(c.text))).toBe(false);
   });
 
@@ -47,7 +47,7 @@ describe("generateDemo", () => {
     }
     const villains = ps.filter((p) => p.kind === "villain_arc");
     expect(villains.length).toBeGreaterThanOrEqual(4);
-    const scripted = new Set(["@DesktopDave2019_demo", "@cozy_cathode_demo", "@NightOwlNorbert_demo", "@sunny_side_sam_demo", "@LoyalLlamaLuigi_demo"]);
+    const scripted = new Set(["@DesktopDave_demo", "@fern_watch_demo", "@NightOwlNorbert_demo", "@sunny_side_sam_demo", "@LoyalLuigi_demo"]);
     expect(villains.every((v) => scripted.has(v.authorName))).toBe(true);
     expect(ps.find((p) => p.kind === "reply_guy")!.authorName).toMatch(/wendell|rhonda/);
   });
@@ -60,8 +60,8 @@ describe("generateDemo", () => {
 
   it("all hand-written demo handles carry the fictional _demo marker", () => {
     const names = new Set(data.comments.map((c) => c.authorName));
-    for (const n of ["@DesktopDave2019_demo", "@cozy_cathode_demo", "@well_actually_wendell_demo", "@punchline_pete_demo"]) expect(names.has(n)).toBe(true);
-    expect([...names].filter((n) => /^@(cozy_cathode|ratio_rick|sunny_side_sam)$/.test(n))).toEqual([]);
+    for (const n of ["@DesktopDave_demo", "@fern_watch_demo", "@barb_demo", "@actually_wendell_demo", "@punchline_pete_demo"]) expect(names.has(n)).toBe(true);
+    expect([...names].filter((n) => /^@(fern_watch|ratio_rick|sunny_side_sam)$/.test(n))).toEqual([]);
   });
 
   it("per-video sentiment really trends colder over the channel's timeline", () => {

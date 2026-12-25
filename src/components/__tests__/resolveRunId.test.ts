@@ -5,7 +5,7 @@ const fake = (body: unknown, ok = true) => (async () => ({ ok, json: async () =>
 
 describe("resolveRunId", () => {
   it("passes a real id straight through", async () => {
-    expect(await resolveRunId("mrbeast-1", undefined, fake({}))).toBe("mrbeast-1");
+    expect(await resolveRunId("somechannel-1", undefined, fake({}))).toBe("somechannel-1");
   });
   it("turns latest into the newest saved run", async () => {
     expect(await resolveRunId("latest", undefined, fake({ runs: [{ id: "new" }, { id: "old" }] }))).toBe("new");

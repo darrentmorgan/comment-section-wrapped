@@ -24,6 +24,12 @@ export function fmtMonth(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }).replace(" ", " '");
 }
 
+/** "14 October 2026", in UTC so every viewer sees the same day. */
+export function fmtDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 export function pct(n: number, total: number): number {
   return total ? (n / total) * 100 : 0;
 }

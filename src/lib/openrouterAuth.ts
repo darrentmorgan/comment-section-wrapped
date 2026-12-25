@@ -1,3 +1,5 @@
+import { assertLiveTool } from "./liveTool";
+
 const VERIFIER_KEY = "comment-wrapped.openrouter.verifier";
 const EXPIRED = "OpenRouter sign-in expired, try again";
 const FAILED = "OpenRouter sign-in failed, try again";
@@ -13,6 +15,7 @@ export async function createCodeChallenge(verifier: string): Promise<string> {
 }
 
 export async function startOpenRouterSignIn(callbackUrl: string): Promise<string> {
+  assertLiveTool();
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const bytes = crypto.getRandomValues(new Uint8Array(64));
   const verifier = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
@@ -27,6 +30,7 @@ export async function startOpenRouterSignIn(callbackUrl: string): Promise<string
 }
 
 export async function completeOpenRouterSignIn(search: string, fetchImpl: typeof fetch = fetch): Promise<{ key: string } | null> {
+  assertLiveTool();
   const code = new URLSearchParams(search).get("code");
   if (!code) return null;
   let verifier: string | null = null;

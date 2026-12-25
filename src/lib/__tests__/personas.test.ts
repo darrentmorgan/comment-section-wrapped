@@ -255,20 +255,20 @@ describe("persona hygiene", () => {
     expect(p.headlineComment).not.toMatch(/Muy bueno/);
   });
   it("copy-paste accounts are not personas: one joke pasted on five videos", () => {
-    const jumpy = Array.from({ length: 5 }, (_, i) => mk("jumpy", i, 0.5, { vibe: "funny", text: "120-step guide to touching grass" }));
+    const jumpy = Array.from({ length: 5 }, (_, i) => mk("jumpy", i, 0.5, { vibe: "funny", text: "one hundred ways to lose a screwdriver" }));
     expect(buildPersonas(jumpy)).toEqual([]);
     const echo = Array.from({ length: 5 }, (_, i) => mk("echo", i, 0.7, { text: "first!" }));
     expect(buildPersonas(echo)).toEqual([]);
   });
   it("templated praise does not make a superfan: near-identical openings count as one distinct text", () => {
-    const tpl = ["Your progress is a testament to hard work and dedication, keep going", "Your progress is a testament to hard work and kindness always", "Your progress is a testament to hard work, truly inspiring", "Great content as always, loving this one", "Your progress is a testament to hard work and heart", "Your progress is a testament to hard work, wow", "Amazing video, you never miss", "Your progress is a testament to hard work and love"];
+    const tpl = ["Your shelf is a lesson in patience and glue and dedication, keep going", "Your shelf is a lesson in patience and glue and kindness always", "Your shelf is a lesson in patience and glue, truly inspiring", "Great content as always, loving this one", "Your shelf is a lesson in patience and glue and heart", "Your shelf is a lesson in patience and glue, wow", "Amazing video, you never miss", "Your shelf is a lesson in patience and glue and love"];
     const fan = tpl.map((t, i) => mk("tpl", i, 0.9, { text: t }));
     expect(buildPersonas(fan)).toEqual([]);
-    const real = ["This was the best one yet honestly", "Needed this today, thank you", "The school build made me cry", "Please never stop doing this kind of video", "Finally someone helping people properly", "Watching with my kids again tonight"].map((t, i) => mk("real", i, 0.9, { text: t }));
+    const real = ["This was the best one yet honestly", "Needed this today, thank you", "The shelf build made me cry", "Please never stop doing this kind of video", "Finally someone measuring things properly", "Watching with my kids again tonight"].map((t, i) => mk("real", i, 0.9, { text: t }));
     expect(buildPersonas(real)[0]?.kind).toBe("superfan");
   });
   it("money-begging pleas and spam-heavy accounts are not personas", () => {
-    const plea = Array.from({ length: 20 }, (_, i) => mk("plea", i % 8, 0.5, { text: `Mr beast please help me with money ${i}` }));
+    const plea = Array.from({ length: 20 }, (_, i) => mk("plea", i % 8, 0.5, { text: `please help me with money ${i}` }));
     const spam = Array.from({ length: 20 }, (_, i) => mk("spam", i % 8, 0.1, { vibe: "spam", text: `check my channel ${i}` }));
     const fan = Array.from({ length: 6 }, (_, i) => mk("fan", i, 0.8, { text: `lovely ${i}` }));
     const ps = buildPersonas([...plea, ...spam, ...fan]);
@@ -306,7 +306,7 @@ describe("breadth reply guys and verdict copy", () => {
 });
 
 describe("title-aware verdicts", () => {
-  const st = { commentCount: 8, videoCount: 4, avgSentiment: 0.3, early: 0, late: 0, firstTitle: "I Built A City To Save Kids", lastTitle: "Eat Everything In A Grocery Store", badTitle: "Hit The Button, Win $1,000" };
+  const st = { commentCount: 8, videoCount: 4, avgSentiment: 0.3, early: 0, late: 0, firstTitle: "I Built A Shed To Hide In", lastTitle: "I Ate Only Toast For A Week", badTitle: "Guess The Weight Of My Van" };
   it("every kind gets at least one option naming a video, all within 140 chars", () => {
     for (const kind of ["villain_arc", "redemption_arc", "consistent_hater", "superfan", "one_bad_day", "comedian", "reply_guy"] as const) {
       const opts = verdictOptions(kind, st);
@@ -318,7 +318,7 @@ describe("title-aware verdicts", () => {
     const v = templateVerdict("one_bad_day", { ...st, badTitle: "A".repeat(90) }, "seed");
     expect(v).toContain('"');
     expect(v.length).toBeLessThanOrEqual(140);
-    expect(templateVerdict("one_bad_day", st, "seed")).toContain("Hit The Button");
+    expect(templateVerdict("one_bad_day", st, "seed")).toContain("Guess The Weight");
   });
   it("stays handle-free and still works with no titles", () => {
     const v = templateVerdict("superfan", { ...st, firstTitle: undefined, lastTitle: undefined }, "x");
@@ -342,10 +342,10 @@ describe("channel owner exclusion", () => {
 describe("verdict helpers", () => {
   it("formatTimelineForSummary numbers items with month, year and video title, never 'Mon:' prefixes", () => {
     const out = formatTimelineForSummary([
-      { t: "2026-03-05T00:00:00Z", text: "love it", videoTitle: "I Built A City" },
-      { t: "2026-08-09T00:00:00Z", text: "this is trash", videoTitle: "Survive 24h" },
+      { t: "2026-03-05T00:00:00Z", text: "love it", videoTitle: "I Built A Shed" },
+      { t: "2026-08-09T00:00:00Z", text: "this is trash", videoTitle: "Painting It Twice" },
     ]);
-    expect(out).toBe('1. (Mar 2026, video "I Built A City") love it\n2. (Aug 2026, video "Survive 24h") this is trash');
+    expect(out).toBe('1. (Mar 2026, video "I Built A Shed") love it\n2. (Aug 2026, video "Painting It Twice") this is trash');
   });
   it("sanitizeVerdict rejects bland, too long, handle-bearing or fragment output", () => {
     const base = "Cheered every upload until spring, then filed complaints on the rest.";
@@ -365,8 +365,8 @@ describe("verdict helpers", () => {
     expect(sanitizeVerdict("Cheers, maine subscribe", [])).toBeNull();
   });
   it("sanitizeVerdict wants a finished sentence, not a fragment", () => {
-    expect(sanitizeVerdict("Cheers the chocolate river tease and more", [])).toBeNull();
-    expect(sanitizeVerdict("Cheered the chocolate river tease every single time.", [])).not.toBeNull();
+    expect(sanitizeVerdict("Cheers the crooked shelf tease and more", [])).toBeNull();
+    expect(sanitizeVerdict("Cheered the crooked shelf tease every single time.", [])).not.toBeNull();
   });
   it("sanitizeVerdict rejects any count, digit or spelled out, since nobody verifies what the model counted", () => {
     expect(sanitizeVerdict("Left 5 warm notes and then one rough afternoon.", [])).toBeNull();
@@ -375,12 +375,12 @@ describe("verdict helpers", () => {
     expect(sanitizeVerdict("Warm for ages, then one very rough afternoon of grumbling.", [])).not.toBeNull();
   });
   it("sanitizeVerdict can require the line to be grounded in the evidence", () => {
-    const evidence = '1. (Mar 2026, video "I Built A City") Ten homes for teachers and a school\n2. (Apr 2026) clean water for everyone';
-    expect(sanitizeVerdict("Keeps applauding the school and the teachers' homes.", [], { evidence })).not.toBeNull();
+    const evidence = '1. (Mar 2026, video "I Built A Shed") Ten hooks for the kettle and a bench\n2. (Apr 2026) fresh paint for every wall';
+    expect(sanitizeVerdict("Keeps applauding the bench and the kettle hooks.", [], { evidence })).not.toBeNull();
     expect(sanitizeVerdict("Swears eternal loyalty to a vegetarian milkshake.", [], { evidence })).toBeNull();
     // parroting a comment back is not a verdict
-    expect(sanitizeVerdict("Ten homes for teachers and a school.", [], { evidence })).toBeNull();
-    expect(sanitizeVerdict("Jaynal kept showing up in every thread somehow.", ["@Jaynal"])).toBeNull();
+    expect(sanitizeVerdict("Ten hooks for the kettle and a bench.", [], { evidence })).toBeNull();
+    expect(sanitizeVerdict("Barnabus kept showing up in every thread somehow.", ["@Barnabus"])).toBeNull();
     expect(sanitizeVerdict("Hated it at first. Then loved it. Then wrote a poem.", [])).toBe("Hated it at first. Then loved it. Then wrote a poem.");
   });
 });
@@ -471,8 +471,8 @@ describe("aggregates", () => {
     expect(n).toEqual(["Honestly the laziest video this channel has ever put out", "This is the most boring thing I have watched in years"]);
   });
   it("looksEnglish rejects Turkish, leetspeak Spanish, Hinglish and CJK but keeps plain English", () => {
-    for (const t of ["Merhaba ben 10 filmleri çekmenin çünkü çok kötü size hem içi", "A mi me emput4 recontra recontra 3mput4 es ese d3sagradabl3", "Mr beast mai aapki video dekh raha hun bhai", "你真的很糟糕，别再拍了", "Pura basura falcedad"]) expect(looksEnglish(t)).toBe(false);
-    for (const t of ["Rakai is a type of guy who everyone wants to avoid, but still sticks around", "This is the most boring thing I have watched in years"]) expect(looksEnglish(t)).toBe(true);
+    for (const t of ["Merhaba bu raf çok eğri ama yine de çok güzel olmuş", "L4 m3s4 3st4 mu7 torcid4 p3ro m3 gust4 much0", "Bhai yeh shelf bahut tedhi hai lekin achchi lag rahi hai", "你真的很糟糕，别再拍了", "Una lampara muy fea"]) expect(looksEnglish(t)).toBe(false);
+    for (const t of ["That is a shelf that everyone wants to avoid, but it still holds up the books", "This is the most boring thing I have watched in years"]) expect(looksEnglish(t)).toBe(true);
   });
   it("perVideoStats follows the video order and is NaN-free", () => {
     const pv = perVideoStats(cs, [

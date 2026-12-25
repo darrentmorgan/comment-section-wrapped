@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# pnpm walk
+/screenshots/
+
 # production
 /build
 

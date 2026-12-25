@@ -57,10 +57,10 @@ describe("pickDisagreements (watchable only)", () => {
   const two = [{ readerId: "x", vibe: "funny" as const }, { readerId: "y", vibe: "spam" as const }];
   it("drops two-word comments, non-Latin text and server-flagged unreadable ones", () => {
     const d = pickDisagreements([
-      { id: "short", text: "Left Right", answers: two },
+      { id: "short", text: "Up Down", answers: two },
       { id: "ru", text: "Привет всем, это очень длинный комментарий", answers: two },
       { id: "flag", text: "this is a perfectly long comment indeed", answers: two, readable: false },
-      { id: "good", text: "bro really said I will do it for free", answers: two, referee: "funny" },
+      { id: "good", text: "he said it was a two minute job and the sun set", answers: two, referee: "funny" },
     ]);
     expect(d.map((x) => x.id)).toEqual(["good"]);
   });

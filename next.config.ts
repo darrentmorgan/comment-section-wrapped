@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   env: {
     NEXT_PUBLIC_COMMIT_SHA: commitSha(),
+    // spelled out so an unset switch is compiled in as "off"
+    NEXT_PUBLIC_LIVE_TOOL: process.env.NEXT_PUBLIC_LIVE_TOOL === "on" ? "on" : "off",
     NEXT_PUBLIC_REPO_URL: process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/darrentmorgan/comment-section-wrapped",
   },
 };

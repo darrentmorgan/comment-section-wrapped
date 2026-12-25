@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   YoutubeError,
   cleanText,
+  cachedVideoCount,
   clearCommentCache,
   collectChannelComments,
   fetchVideoComments,
@@ -21,7 +22,7 @@ describe("parseChannelInput", () => {
   it("parses ids, handles, urls, legacy forms", () => {
     expect(parseChannelInput(UC)).toEqual({ kind: "id", value: UC });
     expect(parseChannelInput(`https://www.youtube.com/channel/${UC}`)).toEqual({ kind: "id", value: UC });
-    expect(parseChannelInput("@MrBeast")).toEqual({ kind: "handle", value: "@MrBeast" });
+    expect(parseChannelInput("@SomeChannel")).toEqual({ kind: "handle", value: "@SomeChannel" });
     expect(parseChannelInput("https://youtube.com/@some.handle/videos?x=1")).toEqual({ kind: "handle", value: "@some.handle" });
     expect(parseChannelInput("youtube.com/@%E3%83%86%E3%82%B9%E3%83%88")).toEqual({ kind: "handle", value: "@テスト" });
     expect(parseChannelInput("https://www.youtube.com/user/legacyName")).toEqual({ kind: "username", value: "legacyName" });
@@ -210,6 +211,19 @@ describe("comments", () => {
     await fetchVideoComments("v1", 10, mkctx(f));
     await fetchVideoComments("v1", 10, mkctx(f));
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops cached comments after an hour without being asked", async () => {
+    vi.useFakeTimers();
+    try {
+      await fetchVideoComments("v1", 10, mkctx(vi.fn(async () => json({ items: [thread("a", "UCx")] }))));
+      vi.advanceTimersByTime(59 * 60 * 1000);
+      expect(cachedVideoCount()).toBe(1);
+      vi.advanceTimersByTime(61 * 1000);
+      expect(cachedVideoCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

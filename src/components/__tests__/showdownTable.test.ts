@@ -5,7 +5,7 @@ import { ShowdownTable } from "../ShowdownTable";
 import { type ShowdownReader, type ShowdownView, fmtWall, toShowdownView } from "../showdown";
 
 const reader = (r: Partial<ShowdownReader> & { id: string }): ShowdownReader => ({ label: r.id, short: r.id, kind: "llm", mode: "per-comment", enabled: true, ...r });
-const view = (readers: ShowdownReader[]): ShowdownView => ({ simulated: false, sampleSize: 1000, readers, disagreements: [], codeMisses: [], totalCostUsd: 1, caveats: [], poolSize: 48038 });
+const view = (readers: ShowdownReader[]): ShowdownView => ({ simulated: false, sampleSize: 1000, readers, disagreements: [], codeMisses: [], totalCostUsd: 1, caveats: [], poolSize: 20000 });
 const render = (v: ShowdownView) => renderToStaticMarkup(createElement(ShowdownTable, { view: v }));
 
 describe("fmtWall", () => {
@@ -49,11 +49,11 @@ describe("toShowdownView whole-channel projection", () => {
   it("maps projectedCostAll and the pool size", () => {
     const v = toShowdownView({
       summary: {
-        sampleSize: 1000, poolSize: 48038, totalCostUsd: 1, readers: [{ id: "x", label: "X", kind: "llm", enabled: true, status: "ok" }],
+        sampleSize: 1000, poolSize: 20000, totalCostUsd: 1, readers: [{ id: "x", label: "X", kind: "llm", enabled: true, status: "ok" }],
         stats: { x: { ok: 1000, failed: 0, costUsd: 0.03, costPer1k: 0.029, projectedCostAll: 1.4, wallMs: 1000, p50Ms: 1, p95Ms: 1, throughputPerSec: 1 } },
       },
     } as never)!;
-    expect(v.poolSize).toBe(48038);
+    expect(v.poolSize).toBe(20000);
     expect(v.readers[0].projectedAllUsd).toBe(1.4);
   });
 });
