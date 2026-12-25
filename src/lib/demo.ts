@@ -371,12 +371,12 @@ export function generateDemo(opts: DemoOptions = {}): DemoData {
   }
 
   // Superfans: a comment on (almost) every video, though never on more of them than Barb.
-  for (const h of ["@MamaBear_Maureen_demo", "@PineconePriya_demo", "@everyvideo_eddie_demo", "@first_like_felix_demo"]) {
+  for (const h of ["@mug_maureen_demo", "@PineconePriya_demo", "@everyvideo_eddie_demo", "@first_like_felix_demo"]) {
     const key = newAuthor(h);
     const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 20, 26)).sort((a, b) => a - b);
     const lines = take(SUPERFAN_LINES, vs.length, r);
     vs.forEach((vi, i) => add(key, vi, i % 7 === 3 ? "funny" : "supportive", lines[i], int(r, 30, 600), 0.3 + r() * 3));
-    if (h.startsWith("@MamaBear") && inRange(25)) drafts.push({ authorKey: key, videoIdx: 25, vibe: "supportive", text: MUG_LINE, likes: 6400, offsetH: 9, sure: 0.98 });
+    if (h.startsWith("@mug_") && inRange(25)) drafts.push({ authorKey: key, videoIdx: 25, vibe: "supportive", text: MUG_LINE, likes: 6400, offsetH: 9, sure: 0.98 });
   }
 
   // More consistent haters.

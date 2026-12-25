@@ -93,7 +93,7 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2.5 rounded-[3px] border border-bone/15 bg-ink py-1 pl-1 pr-4">
               <Avatar name={s.channel.title} src={s.channel.avatar || undefined} size={32} alwaysShow />
               <span className="display-soft max-w-[22ch] truncate text-[15px]">{s.channel.title}</span>
-              <span className="max-w-[18ch] truncate text-[13px] text-mute">{s.channel.handle}</span>
+              <span className="max-w-[18ch] truncate text-[13px] text-mute max-sm:hidden">{s.channel.handle}</span>
             </motion.div>
           )}
           {madeUp && <span className="border border-critical/70 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-critical">Demo: made-up channel and comments</span>}
