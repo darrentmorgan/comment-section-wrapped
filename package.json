@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "showdown": "tsx scripts/showdown.ts",
-    "og": "tsx scripts/og-image.tsx"
+    "og": "tsx scripts/og-image.tsx",
+    "walk": "node scripts/walk-demo.mjs"
   },
   "dependencies": {
     "motion": "^12.43.0",
@@ -26,6 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.31",
+    "playwright": "1.66.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

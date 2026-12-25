@@ -105,7 +105,10 @@ pnpm test
 pnpm lint
 pnpm build
 pnpm showdown --help
+pnpm exec playwright install chromium && pnpm walk   # after a build
 ```
+
+`pnpm walk` plays the recorded demo in a real browser at a phone and a laptop size, saves every screen to `screenshots/`, and fails on console errors, sideways scroll or text that is cut off or overlapping. CI runs all of these on every pull request and keeps the screenshots as an artifact.
 
 `pnpm build` produces the static `out/` directory. Preview it with a static file server; `next start` is not used for exported sites.
 
