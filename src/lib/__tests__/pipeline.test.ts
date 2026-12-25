@@ -215,7 +215,7 @@ describe("live mode (mocked APIs)", () => {
     const { f } = mockFetch({ quota: true });
     const ev = await run({ channel: "@mock" }, { env, fetchImpl: f, sleep: async () => {} });
     const err = ev.find((e) => e.type === "error") as { message: string } | undefined;
-    expect(err?.message).toBe("The YouTube API daily quota is used up. Come back after midnight Pacific, or watch the recorded run.");
+    expect(err?.message).toBe("The YouTube API daily quota is used up. Come back after midnight Pacific, or watch the demo.");
     expect(resultOf(ev)).toBeUndefined();
   });
 
@@ -327,10 +327,10 @@ describe("provider selection", () => {
   });
 });
 
-it("points to the recorded run when no comments can be classified", async () => {
+it("points to the demo when no comments can be classified", async () => {
   clearCommentCache();
   const { f } = mockFetch();
   const wrapped = (async (input: unknown, init?: RequestInit) => String(input).endsWith("/v1/chat/completions") ? json({ results: [] }) : f(input as never, init)) as typeof fetch;
   const ev = await run({ channel: "@mock" }, { env: { SCALEDOWN_API_KEY: "sd-test", YOUTUBE_API_KEY: "yt-test" }, fetchImpl: wrapped, sleep: async () => {} });
-  expect(ev.find((e) => e.type === "error")).toMatchObject({ message: "ScaleDown could not classify any of the comments. Try again in a minute, or watch the recorded run." });
+  expect(ev.find((e) => e.type === "error")).toMatchObject({ message: "ScaleDown could not classify any of the comments. Try again in a minute, or watch the demo." });
 });

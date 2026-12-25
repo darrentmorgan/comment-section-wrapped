@@ -1,15 +1,19 @@
 # Comment Section Wrapped
 
-A browser-only experiment in how AI models read a YouTube comment section. It labels moods, groups recurring commenters and plays the result as a Wrapped-style story. The recorded model showdown compares readers' cost, latency and agreement, with caveats; agreement is not accuracy. No vendor sponsors or endorses this project.
+A browser-only experiment in how AI models read a YouTube comment section. It labels moods, groups recurring commenters and plays the result as a Wrapped-style story. A model showdown compares readers' cost, latency and agreement, with caveats; agreement is not accuracy. No vendor sponsors or endorses this project.
 
-There is no public site yet. The recorded MrBeast run plays on your own machine and needs no keys:
+There is no public site yet. The demo plays on your own machine and needs no keys:
 
 ```bash
 pnpm i && pnpm build
 python3 -m http.server 4871 --directory out   # any static file server works
 ```
 
-Then open `http://localhost:4871/?replay=latest`. The demo includes a small sample of public comments with names and comment ids masked.
+Then open `http://localhost:4871/?replay=latest`.
+
+The demo channel, "Moderately Assembled", is made up, and so are its videos, commenters, comments and counts. Meet Dave, who suggested a standing desk video and has not let it go; Gordon, who came to be rude and got organised by accident; and Barb, who does not own a desk. No YouTube data ships with this repo.
+
+The model showdown in the demo is the one real part. I ran it on 14 October 2026 on 1,000 real comments, which are not included; only the results about the models are. The models never read the made-up comments.
 
 ## Bring your own keys
 
@@ -31,7 +35,7 @@ Requires Node 22 and pnpm:
 pnpm i && pnpm dev
 ```
 
-Open the URL Next prints. No environment variables are needed for the site. `?replay=latest` plays the recorded run; `?mock=1` enables the synthetic dev stream. `&pace=fast` shortens story slides; `&debug=1` shows the replay id.
+Open the URL Next prints. No environment variables are needed for the site. `?replay=latest` plays the demo; `pnpm demo` regenerates it from `src/lib/demo-text.ts` and `src/lib/demo.ts`; `?mock=1` enables the synthetic dev stream. `&pace=fast` shortens story slides; `&debug=1` shows the replay id.
 
 ## Deploy to Cloudflare Pages
 
@@ -41,7 +45,7 @@ To verify where keys go, open the DevTools **Network** tab and test or run with 
 
 ## Responsible use
 
-Streamer mode is on by default: keep it on when sharing results, mask names, and don't target individuals. Model labels are uncertain interpretations. The recorded demo permanently masks commenter names. See [Privacy](src/app/privacy/page.tsx).
+Streamer mode is on by default: keep it on when sharing results, mask names, and don't target individuals. Model labels are uncertain interpretations. Names show in the demo because nobody in it exists. See [Privacy](src/app/privacy/page.tsx).
 
 ## How it works
 
@@ -49,7 +53,7 @@ Streamer mode is on by default: keep it on when sharing results, mask names, and
 2. `src/lib/scaledown.ts` or `src/lib/openrouter.ts` classifies comment text directly through your chosen provider.
 3. `src/lib/personas.ts` groups results and detects recurring patterns in the browser.
 4. `src/lib/pipeline.ts` emits progress events directly to the UI; no API routes are deployed.
-5. Static `/demo/<id>/events.json` and `showdown.json` power the recorded story.
+5. Static `/demo/<id>/events.json` and `showdown.json` power the demo story.
 
 Deeper notes: [ScaleDown notes](docs/SCALEDOWN_NOTES.md) and [showdown notes](docs/SHOWDOWN_NOTES.md).
 
@@ -57,7 +61,9 @@ Deeper notes: [ScaleDown notes](docs/SCALEDOWN_NOTES.md) and [showdown notes](do
 
 The showdown CLI is local-only: `pnpm showdown --help` shows usage. It uses provider keys from `.env.local`; copy `.env.example` and fill only the keys you need. Never commit real keys. The browser site does not read these keys or write `.runs`.
 
-`src/lib/runs.ts` remains available for local Node tooling. A local recording in `.runs/<id>/` contains `events.jsonl`, `result.json` and `comments.jsonl`, with raw commenter data; keep it private. Export a recording with `scripts/export-demo.ts` to make a masked static demo, never publish the raw archive.
+`src/lib/runs.ts` remains available for local Node tooling. A local recording in `.runs/<id>/` contains `events.jsonl`, `result.json` and `comments.jsonl`, with raw commenter data; keep it private. `scripts/export-demo.ts` turns a recording into a masked static copy for your own machine.
+
+YouTube's [developer policy](https://developers.google.com/youtube/terms/developer-policies) lets data fetched with an API key be stored for at most 30 days. Delete recordings and exports by then, and never commit or publish them. That is why the demo in this repo is made up.
 
 ## Model Showdown
 
@@ -95,7 +101,7 @@ A full run with every key costs roughly $0.70 and takes a few minutes (referees 
 
 ## Recording tips
 
-Use a recorded static run (`?replay=latest`) and keep Streamer mode on. Tap or Space/Right advances, Left goes back, hold pauses, Esc skips to the dashboard. Reduced motion is supported.
+Use the demo (`?replay=latest`), or keep Streamer mode on for a real channel. Tap or Space/Right advances, Left goes back, hold pauses, Esc skips to the dashboard. Reduced motion is supported.
 
 ## Checks
 
@@ -108,7 +114,7 @@ pnpm showdown --help
 pnpm exec playwright install chromium && pnpm walk   # after a build
 ```
 
-`pnpm walk` plays the recorded demo in a real browser at a phone and a laptop size, saves every screen to `screenshots/`, and fails on console errors, sideways scroll or text that is cut off or overlapping. CI runs all of these on every pull request and keeps the screenshots as an artifact.
+`pnpm walk` plays the demo in a real browser at a phone and a laptop size, saves every screen to `screenshots/`, and fails on console errors, sideways scroll or text that is cut off or overlapping. CI runs all of these on every pull request and keeps the screenshots as an artifact.
 
 `pnpm build` produces the static `out/` directory. Preview it with a static file server; `next start` is not used for exported sites.
 
@@ -117,4 +123,4 @@ pnpm exec playwright install chromium && pnpm walk   # after a build
 - **Key rejected:** check the keys panel, provider credits, YouTube API enablement and website restrictions.
 - **YouTube quota exhausted:** reduce the limits or wait for the next daily quota reset. Each page of up to 100 comments costs one unit, plus lookups.
 - **Provider network error:** check your connection and retry. The providers must allow browser requests through CORS.
-- **Recording missing:** check `/demo/index.json` and the exported demo id. Private `.runs` files are not available to the site.
+- **Demo missing:** check `/demo/index.json` and the exported demo id. Private `.runs` files are not available to the site.

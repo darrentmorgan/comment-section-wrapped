@@ -449,7 +449,7 @@ export async function resummarizeShowdown(runId: string, dir: string = runsDir()
     runId,
     createdAt: file.summary.createdAt,
     seed: file.seed,
-    totalComments: file.summary.totalComments,
+    totalComments: file.summary.totalComments ?? 0,
     poolSize: sample.poolSize,
     items: sample.items,
     refereeIds: file.sample.refereeIds,

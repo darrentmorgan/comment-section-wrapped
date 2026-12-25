@@ -24,7 +24,7 @@ export interface Label {
 
 /**
  * One single-label (mutually exclusive) pass. Rubrics are short, positive yes/no questions.
- * Tuned on ~600 real MrBeast comments (top and newest): the earlier wording over-assigned question and spam (see docs/SCALEDOWN_NOTES.md).
+ * Tuned on real comments: the earlier wording over-assigned question and spam (see docs/SCALEDOWN_NOTES.md).
  */
 export const VIBE_LABELS: Label[] = [
   { name: "toxic", rubric: "Does this comment insult, mock, threaten, or hate on the creator or other people with real nastiness?" },

@@ -10,9 +10,10 @@ describe("link preview", () => {
     expect((metadata.twitter as { card?: string }).card).toBe("summary_large_image");
   });
 
-  it("does not claim every model read the whole channel", () => {
-    expect(metadata.description).toMatch(/7 AI readers were compared on 1,000/);
-    expect(metadata.description).not.toMatch(/7 AI models read 59,751/);
+  it("says the demo channel is made up and claims no comment count for it", () => {
+    expect(metadata.description).toMatch(/made-up comment section/);
+    expect(metadata.description).toMatch(/how 7 real AI readers compared/);
+    expect(metadata.description).not.toMatch(/\d,\d{3}/);
   });
 
   it("builds preview links for the host named in SITE_URL", async () => {

@@ -1,4 +1,6 @@
 // pnpm tsx scripts/export-demo.ts --run <id> --runs-dir <absolute path> --out public/demo
+// For a static copy on your own machine. YouTube's developer policy lets data fetched with an API key be stored for at
+// most 30 days, so delete the export by then and never commit it. The demo this repo ships is made up: see build-demo.ts.
 // Reads only replay events, the edited result, metadata and the final showdown. Never opens comments.jsonl.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";

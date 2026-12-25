@@ -43,9 +43,9 @@ export const SHOWDOWN_FIXTURE: ShowdownView = {
     { id: "d3", text: "the editing is so bad I want to frame it", answers: [{ readerId: "sd", vibe: "critical" }, { readerId: "jev", vibe: "funny" }, { readerId: "llm1", vibe: "toxic" }, { readerId: "base1", vibe: "supportive" }, { readerId: "base2", vibe: "critical" }], referee: "funny" },
   ],
   codeMisses: [
-    { id: "m1", text: "Bro got paid to be losing, this is wild", rules: "supportive", referee: "funny", right: 3, of: 3 },
-    { id: "m2", text: "Giving him that much money in the public street is dangerous", rules: "supportive", referee: "critical", right: 3, of: 3 },
-    { id: "m3", text: "我现在订阅还来得及吗", rules: "supportive", referee: "question", right: 3, of: 3 },
-    { id: "m4", text: "@someone_real I just needed 500,000 francs for my school fees", rules: "supportive", referee: "spam", right: 2, of: 3 },
+    { id: "m1", text: "He painted the cat flap shut, the cat has questions", rules: "supportive", referee: "funny", right: 3, of: 3 },
+    { id: "m2", text: "Leaving the ladder on a public road like that is dangerous", rules: "supportive", referee: "critical", right: 3, of: 3 },
+    { id: "m3", text: "这个油漆多久才会干", rules: "supportive", referee: "question", right: 3, of: 3 },
+    { id: "m4", text: "@someone_real I only need a small loan for my new paint business", rules: "supportive", referee: "spam", right: 2, of: 3 },
   ],
 };

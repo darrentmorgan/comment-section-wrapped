@@ -27,7 +27,7 @@ export function videosOpened(fetched: number, videos: { commentCount: number }[]
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "14 Oct 2026" from a saved run id like mrbeast-20261014-153500, or null when the id has no date stamp. */
+/** "14 Oct 2026" from a saved run id like somechannel-20261014-153500, or null when the id has no date stamp. */
 export function replayDateLabel(id: string | null | undefined): string | null {
   const m = /-(\d{4})(\d{2})(\d{2})-\d{6}(?:-\d+)?$/.exec(id ?? "");
   if (!m) return null;

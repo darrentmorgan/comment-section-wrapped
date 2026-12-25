@@ -372,7 +372,7 @@ export function caveatLines(s: ShowdownSummary, refereeId: string | null = null)
     `The sample (${s.sampleSize} comments) oversamples rare vibes and was partly chosen using the original ScaleDown batch labels, so it leans toward that classifier's view. About ${special === 25 ? "a quarter" : `${special}%`} of it is label-independent (long, non-English, emoji, short, low-confidence).`,
     "The label rubric the original run used was tuned on ScaleDown's output. The showdown asks every per-comment reader a shared, shorter version of it, which no reader was tuned on.",
     "LLM readers return one hard label, not probabilities, so calibration and confidence only compare the two decision models.",
-    `Cost per 1,000 is weighted to the channel's natural mix of comment types. Projections multiply it by the ${(s.poolSize ?? s.totalComments).toLocaleString("en-US")} de-duplicated comments. Cost counts successful responses only; retried or failed calls that were billed are not included.`,
+    `Cost per 1,000 is weighted to the channel's natural mix of comment types. Projections multiply it by the ${(s.poolSize ?? s.totalComments ?? 0).toLocaleString("en-US")} de-duplicated comments. Cost counts successful responses only; retried or failed calls that were billed are not included.`,
     "Latency percentiles are on this stratified sample. Racing lanes shared the machine's network, so ranking uses the one-at-a-time probe.",
     "Differences between two readers are judged with a paired test on the same comments. Overlapping error bars alone do not make a tie.",
   ];

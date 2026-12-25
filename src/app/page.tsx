@@ -11,6 +11,7 @@ import { replayParam } from "@/components/progress";
 import { useAnalyze } from "@/components/useAnalyze";
 import { loadKeys, saveKeys, useKeys } from "@/lib/keystore";
 import { clearPendingSignIn, completeOpenRouterSignIn, stripAuthParams } from "@/lib/openrouterAuth";
+import { isMadeUpChannel } from "@/lib/util";
 import { useShowdown } from "@/components/useShowdown";
 
 export default function Home() {
@@ -25,6 +26,9 @@ export default function Home() {
   const auth = useRef<Promise<{ key: string } | null> | null>(null);
   const { state, last, start, startReplay, reset, goto } = useAnalyze(keys);
   const { phase, result } = state;
+  // nobody in the made-up demo needs hiding, and the cast is better with names
+  const madeUp = result ? result.demo : isMadeUpChannel(state.channel);
+  const mask = streamer && !madeUp;
   const showdown = useShowdown(state.replayId, !!result);
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export default function Home() {
   if (!booted) return <div className="min-h-dvh bg-ink" />;
 
   return (
-    <StreamerProvider value={streamer}>
+    <StreamerProvider value={mask}>
       {phase === "idle" && (
         <Hero
           onRun={start}
@@ -87,7 +91,7 @@ export default function Home() {
           streamer={streamer}
         />
       )}
-      {phase === "reading" && <Reading s={state} streamer={streamer} />}
+      {phase === "reading" && <Reading s={state} streamer={mask} />}
       {phase === "story" && result && <Story result={result} showdown={showdown} replay={state.replayId ? (replayDateLabel(state.replayId) ?? undefined) : undefined} onFinish={() => goto("dashboard")} />}
       {phase === "dashboard" && result && (
         <Dashboard
@@ -102,7 +106,7 @@ export default function Home() {
       )}
       {/* On scrolling pages a fixed toggle covers content on a phone, so there it scrolls away with the page. */}
       <div className={`fixed right-[max(0.75rem,2vmin)] z-50 ${phase === "story" ? "top-[calc(max(0.75rem,2vmin)+14px)]" : "top-4"} ${phase === "idle" || phase === "dashboard" ? "max-sm:absolute" : ""}`}>
-        <StreamerToggle on={streamer} onChange={setStreamer} />
+        {!(madeUp && phase !== "idle") && <StreamerToggle on={streamer} onChange={setStreamer} />}
       </div>
       {debug && state.replayId && (
         <div className="fixed bottom-2 left-2 z-50 border border-bone/20 bg-ink px-3 py-1 text-[11px] text-mute">replay: {state.replayId}</div>

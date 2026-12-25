@@ -104,7 +104,7 @@ export async function* streamAnalysis(req: AnalyzeRequest, keys: Keys, signal: A
 async function* streamReplay(idOrLatest: string, signal: AbortSignal): AsyncGenerator<ProgressEvent> {
   const id = await resolveDemoId(idOrLatest, signal);
   if (!id) {
-    yield { type: "error", message: "Could not find the recorded demo. Please try again." };
+    yield { type: "error", message: "Could not find the demo. Please try again." };
     return;
   }
   yield* staticReplay(id, signal);

@@ -33,6 +33,8 @@ function bestIds(readers: ShowdownReader[]): Record<string, string | undefined> 
 export function ShowdownTable({ view }: { view: ShowdownView }) {
   const rows = view.readers.filter((x) => x.kind !== "referee");
   const best = bestIds(rows);
+  // a separate sample has no channel to project onto, so the column goes
+  const project = rows.some((r) => r.projectedAllUsd !== undefined);
   const cell = (r: ShowdownReader, key: string, text: string, extra = "") => {
     const isBest = best[key] === r.id;
     return (
@@ -53,7 +55,7 @@ export function ShowdownTable({ view }: { view: ShowdownView }) {
             <tr className="text-bone/60">
               <th className="sticky left-0 z-10 bg-ink" />
               <th className="px-2 px-2 pt-1 font-semibold">Quality</th>
-              <th colSpan={3} className={`px-2 px-2 pt-1 font-semibold ${group}`}>Cost</th>
+              <th colSpan={project ? 3 : 2} className={`px-2 px-2 pt-1 font-semibold ${group}`}>Cost</th>
               <th colSpan={5} className={`px-2 pt-1 font-semibold ${group}`}>Speed</th>
             </tr>
             <tr>
@@ -61,7 +63,7 @@ export function ShowdownTable({ view }: { view: ShowdownView }) {
               <th className="px-2 py-2 font-semibold">Agrees with referee</th>
               <th className={`px-2 py-2 font-semibold ${group}`}>This run</th>
               <th className="px-2 py-2 font-semibold">Per 1,000</th>
-              <th className="px-2 py-2 font-semibold">Whole channel</th>
+              {project && <th className="px-2 py-2 font-semibold">Whole channel</th>}
               <th className={`px-2 py-2 font-semibold ${group}`}>Total time</th>
               <th className="px-2 py-2 font-semibold">Median, one at a time</th>
               <th className="px-2 py-2 font-semibold">Median, under load</th>
@@ -90,7 +92,7 @@ export function ShowdownTable({ view }: { view: ShowdownView }) {
                     </td>
                     {cell(x, "run", money(x.totalCostUsd, 3), group)}
                     {cell(x, "per1k", fmtCost1k(x))}
-                    {cell(x, "all", money(x.projectedAllUsd, 2))}
+                    {project && cell(x, "all", money(x.projectedAllUsd, 2))}
                     {cell(x, "wall", x.wallSec !== undefined ? fmtWall(x.wallSec) : "n/a", group)}
                     {cell(x, "solo", x.serialP50Ms !== undefined ? fmtMs(x.serialP50Ms) : "n/a")}
                     {cell(x, "load", x.p50Ms !== undefined ? fmtMs(x.p50Ms) : "n/a")}
@@ -98,7 +100,7 @@ export function ShowdownTable({ view }: { view: ShowdownView }) {
                     {cell(x, "rate", x.throughput !== undefined ? x.throughput.toFixed(1) : "n/a")}
                   </>
                 ) : (
-                  <td colSpan={9} className="px-2 py-2 font-sans text-mute">{x.note?.startsWith("waiting for") ? `not run, ${x.note}` : "not run"}</td>
+                  <td colSpan={project ? 9 : 8} className="px-2 py-2 font-sans text-mute">{x.note?.startsWith("waiting for") ? `not run, ${x.note}` : "not run"}</td>
                 )}
               </tr>
             ))}
@@ -106,7 +108,7 @@ export function ShowdownTable({ view }: { view: ShowdownView }) {
         </table>
       </div>
       <p className="mt-3 text-[13px] leading-snug text-mute">
-        Tinted green marks the best per-comment model in each column; the batch lane and baselines are not ranked. The small range after agreement is its 95% interval: overlapping ranges are not a clear win.
+        Tinted green marks the best per-comment model in each column; the batch lane and any baseline are not ranked. The small range after agreement is its 95% interval: overlapping ranges are not a clear win.
         {view.poolSize ? ` Whole channel projects each reader's cost onto all ${fmtInt(view.poolSize)} de-duplicated comments.` : ""} Total time is each reader&apos;s wall clock on the {fmtInt(view.sampleSize)}-comment sample.
       </p>
     </>

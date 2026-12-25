@@ -1,30 +1,40 @@
-// Deterministic synthetic data for DEMO MODE. Fictional creator ("Pixel & Pine"), fictional commenters.
-// Same seed => byte-identical output, so recordings are repeatable.
+// The made-up channel behind the no-keys demo: "Moderately Assembled", its videos, commenters and comments.
+// Nothing here comes from YouTube. Same seed => byte-identical output, so scripts/build-demo.ts can be checked in CI.
 import type { ClassifiedComment, VideoInfo, Vibe, WrappedResult } from "./types";
+import { DEMO_ID_PREFIX } from "./util";
 import { VIBES, sentimentFromScores } from "./vibes";
 import {
-  BAD_DAY_APOLOGY,
-  BAD_DAY_LINES,
+  BAD_DAYS,
+  BARB,
   COMEDIANS,
+  DAVE,
   EXTRA_TOPICS,
+  FERN_WATCH,
   GENERIC,
+  GORDON,
   HATER_LINES,
+  HEROES,
+  MUG_LINE,
+  NANCY,
   REDEMPTION_EARLY,
   REDEMPTION_LATE,
   REDEMPTION_MID,
   RHONDA_LINES,
   SUFFIXES,
   SUPERFAN_LINES,
+  SUSAN,
+  type ScriptLine,
   VILLAIN_EARLY,
   VILLAIN_LATE,
   VILLAIN_MID,
-  VILLAIN_SIGNATURES,
   WARM_LINES,
   WENDELL_LINES,
 } from "./demo-text";
 
 export const DEMO_SEED = 20261014;
 export const DEMO_VIDEO_COUNT = 30;
+/** Folder name under public/demo. */
+export const DEMO_RUN_ID = "moderately-assembled-demo";
 
 export interface DemoOptions {
   seed?: number;
@@ -81,50 +91,52 @@ interface VideoDef {
   pop: number; // relative popularity
 }
 const VIDEO_DEFS: VideoDef[] = [
-  { title: "I Built a Desk Setup Under $500", topic: "this desk setup", heat: 0.04, pop: 1.0 },
-  { title: "The Minimalist Phone Challenge (30 Days)", topic: "the minimalist phone", heat: 0.04, pop: 0.9 },
-  { title: "Honest Review: The $1,200 Mechanical Keyboard", topic: "this keyboard", heat: 0.1, pop: 1.2 },
+  { title: "I Built a Desk Out of Two Worse Desks", topic: "the two-desk desk", heat: 0.04, pop: 1 },
+  { title: "I Put My Phone in a Drawer for 30 Days", topic: "the phone drawer", heat: 0.04, pop: 0.9 },
+  { title: "Honest Review: The $1,200 Keyboard", topic: "this keyboard", heat: 0.1, pop: 1.2 },
   { title: "I Lived in a Van for a Week (Never Again)", topic: "the van", heat: 0.05, pop: 1.3 },
-  { title: "My Morning Routine Is a Lie", topic: "your morning routine", heat: 0.08, pop: 1.0 },
-  { title: "Testing Viral Kitchen Gadgets So You Don't Have To", topic: "these gadgets", heat: 0.05, pop: 1.1 },
-  { title: "Why I Quit Social Media for 60 Days", topic: "the social media detox", heat: 0.06, pop: 1.0 },
-  { title: "The Ultimate Cable Management Guide", topic: "cable management", heat: 0.03, pop: 0.8 },
-  { title: "I Tried Every Note-Taking App", topic: "note apps", heat: 0.05, pop: 0.9 },
-  { title: "Smart Home Disasters (Compilation)", topic: "the smart home", heat: 0.04, pop: 1.3 },
-  { title: "Rating Strangers' Desk Setups", topic: "these desk setups", heat: 0.08, pop: 1.1 },
-  { title: "Budget Camera vs Cinema Camera", topic: "the cheap camera", heat: 0.07, pop: 1.0 },
-  { title: "I Gave My Apartment a $0 Makeover", topic: "the zero-dollar makeover", heat: 0.05, pop: 1.0 },
+  { title: "My Morning Routine Is a Lie", topic: "your morning routine", heat: 0.08, pop: 1 },
+  { title: "Testing Kitchen Gadgets So You Don't Have To", topic: "these kitchen gadgets", heat: 0.05, pop: 1.1 },
+  { title: "I Organised One Drawer. Properly.", topic: "the drawer", heat: 0.03, pop: 1.2 },
+  { title: "The Ultimate Cable Tidying Guide", topic: "cable tidying", heat: 0.03, pop: 0.8 },
+  { title: "I Tried Every Kind of To-Do List", topic: "to-do lists", heat: 0.05, pop: 0.9 },
+  { title: "My Smart Home Is Not Smart", topic: "the smart home", heat: 0.04, pop: 1.3 },
+  { title: "Rating Your Desks Out of Ten", topic: "these desks", heat: 0.08, pop: 1.1 },
+  { title: "Cheap Camera vs Very Expensive Camera", topic: "the cheap camera", heat: 0.07, pop: 1 },
+  { title: "I Did Up My Flat for $0", topic: "the free makeover", heat: 0.05, pop: 1 },
   { title: "The Standing Desk Lie", topic: "the standing desk", heat: 0.22, pop: 1.4 },
   { title: "Cooking With Only Airport Food", topic: "airport cooking", heat: 0.05, pop: 1.2 },
-  { title: "My Productivity System (V7)", topic: "this productivity system", heat: 0.09, pop: 1.0 },
-  { title: "AI Gadgets That Should Not Exist", topic: "these AI gadgets", heat: 0.12, pop: 1.5 },
-  { title: "Switching to Linux for 30 Days", topic: "Linux", heat: 0.1, pop: 1.1 },
-  { title: "Building the Perfect Backpack", topic: "the perfect backpack", heat: 0.05, pop: 0.9 },
-  { title: "Reacting to My First Ever Video", topic: "my first video", heat: 0.04, pop: 1.3 },
-  { title: "Sponsored: This VPN Changed My Life (Not Really)", topic: "the VPN", heat: 0.45, pop: 1.6 },
-  { title: "Q&A: Your Weirdest Questions", topic: "the Q&A", heat: 0.06, pop: 1.0 },
-  { title: "I Spent $5,000 on Desk Lamps", topic: "the lamps", heat: 0.12, pop: 1.2 },
-  { title: "Trying the Strangest Vending Machines", topic: "the vending machines", heat: 0.04, pop: 1.3 },
+  { title: "My Productivity System (Version 7)", topic: "this productivity system", heat: 0.09, pop: 1 },
+  { title: "Gadgets That Should Not Exist", topic: "these gadgets", heat: 0.12, pop: 1.5 },
+  { title: "I Used a Typewriter as My Laptop", topic: "the typewriter", heat: 0.1, pop: 1.1 },
+  { title: "Sewing the Perfect Backpack", topic: "the backpack", heat: 0.05, pop: 0.9 },
+  { title: "Reacting to My First Ever Video", topic: "your first video", heat: 0.04, pop: 1.3 },
+  { title: "This VPN Changed My Life (It Did Not)", topic: "the VPN", heat: 0.45, pop: 1.6 },
+  { title: "Q&A: Your Weirdest Questions", topic: "the Q&A", heat: 0.06, pop: 1 },
+  { title: "I Spent $5,000 on Lamps", topic: "the lamps", heat: 0.12, pop: 1.2 },
+  { title: "The World's Strangest Vending Machines", topic: "the vending machines", heat: 0.04, pop: 1.3 },
   { title: "The Truth About My Channel Growth", topic: "the channel growth", heat: 0.28, pop: 1.5 },
-  { title: "Retro Tech Tier List", topic: "retro tech", heat: 0.12, pop: 1.4 },
-  { title: "I Fixed My Sleep In 14 Days", topic: "the sleep fix", heat: 0.06, pop: 1.1 },
-  { title: "Home Office Tour 2026", topic: "this home office", heat: 0.08, pop: 1.3 },
-  { title: "Why I Haven't Uploaded (Update)", topic: "the hiatus", heat: 0.4, pop: 1.5 },
-  { title: "The Setup I Always Wanted", topic: "this dream setup", heat: 0.07, pop: 1.6 },
+  { title: "Old Gadgets, Ranked", topic: "old gadgets", heat: 0.12, pop: 1.4 },
+  { title: "I Fixed My Sleep in 14 Days", topic: "the sleep fix", heat: 0.06, pop: 1.1 },
+  { title: "Full Home Office Tour", topic: "this home office", heat: 0.08, pop: 1.3 },
+  { title: "Why I Went Quiet for a Month", topic: "the break", heat: 0.4, pop: 1.5 },
+  { title: "The Shelf I Always Wanted", topic: "the shelf", heat: 0.07, pop: 1.6 },
 ];
 
-const BASE_DATE = Date.UTC(2026, 9, 2, 14, 0, 0); // newest upload
+const LAST = VIDEO_DEFS.length - 1;
 const DAY = 86_400_000;
-const videoDate = (idx: number) => BASE_DATE - (VIDEO_DEFS.length - 1 - idx) * 7 * DAY; // idx 0 = oldest
+const NEWEST = Date.UTC(2026, 9, 4, 8, 0, 0); // a Sunday, like every upload
+/** Weekly uploads, except the month off before "Why I Went Quiet for a Month" (the second newest). idx 0 = oldest. */
+const videoDate = (idx: number) => NEWEST - ((LAST - idx) * 7 + (idx < LAST - 1 ? 28 : 0)) * DAY;
 
 function svgUri(svg: string) {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  return `data:image/svg+xml,${svg.replace(/[%#<>&]/g, encodeURIComponent)}`;
 }
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function avatarFor(hue: number) {
   return svgUri(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${hue},85%,62%)'/><stop offset='1' stop-color='hsl(${(hue + 50) % 360},80%,42%)'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><circle cx='32' cy='25' r='11' fill='white' fill-opacity='.88'/><ellipse cx='32' cy='60' rx='21' ry='17' fill='white' fill-opacity='.88'/></svg>`,
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='hsl(${hue},38%,45%)' d='M0 0h64v64H0z'/><g fill='#efe8da'><circle cx='32' cy='25' r='11'/><ellipse cx='32' cy='60' rx='21' ry='17'/></g></svg>`,
   );
 }
 const AVATARS = Array.from({ length: 36 }, (_, i) => avatarFor(i * 10));
@@ -133,18 +145,18 @@ function thumbnailFor(idx: number, title: string) {
   const h = (idx * 37) % 360;
   const words = title.replace(/[^\w\s$'&-]/g, "").split(/\s+/).slice(0, 3).join(" ").toUpperCase();
   return svgUri(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h},80%,52%)'/><stop offset='1' stop-color='hsl(${(h + 70) % 360},75%,28%)'/></linearGradient></defs><rect width='320' height='180' fill='url(#g)'/><circle cx='250' cy='60' r='58' fill='white' fill-opacity='.12'/><text x='16' y='112' font-family='Impact,Arial Black,sans-serif' font-size='34' fill='white' stroke='black' stroke-width='1.5'>${esc(words)}</text><text x='16' y='160' font-family='Arial,sans-serif' font-size='14' fill='white' fill-opacity='.8'>PIXEL &amp; PINE</text></svg>`,
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h},80%,52%)'/><stop offset='1' stop-color='hsl(${(h + 70) % 360},75%,28%)'/></linearGradient></defs><rect width='320' height='180' fill='url(#g)'/><circle cx='250' cy='60' r='58' fill='white' fill-opacity='.12'/><text x='16' y='112' font-family='Impact,Arial Black,sans-serif' font-size='34' fill='white' stroke='black' stroke-width='1.5'>${esc(words)}</text><text x='16' y='160' font-family='Arial,sans-serif' font-size='14' fill='white' fill-opacity='.8'>MODERATELY ASSEMBLED</text></svg>`,
   );
 }
 
 const CHANNEL: WrappedResult["channel"] = {
-  id: "UCdemoPixelAndPine0001xx",
-  title: "Pixel & Pine",
-  handle: "@pixelandpine",
+  id: `${DEMO_ID_PREFIX}ModeratelyAssembled`,
+  title: "Moderately Assembled",
+  handle: "@moderately_assembled_demo",
   avatar: svgUri(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#34d399'/><stop offset='1' stop-color='#6366f1'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><text x='32' y='41' text-anchor='middle' font-family='Arial Black,sans-serif' font-size='24' fill='white'>P+P</text></svg>`,
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#7fa88a'/><stop offset='1' stop-color='#7e98b0'/></linearGradient></defs><rect width='64' height='64' fill='url(#g)'/><text x='32' y='41' text-anchor='middle' font-family='Arial Black,sans-serif' font-size='24' fill='white'>MA</text></svg>`,
   ),
-  subscriberCount: 1_240_000,
+  subscriberCount: 412_000,
 };
 
 // ------------------------------------------------------------------ text
@@ -180,8 +192,9 @@ const ADJ: Record<Vibe, Partial<Record<Vibe, number>>> = {
   question: { critical: 0.3, supportive: 0.25, funny: 0.1, spam: 0.2, toxic: 0.02 },
   spam: { question: 0.3, supportive: 0.3, funny: 0.1, critical: 0.1, toxic: 0.05 },
 };
-function synthScores(r: Rng, vibe: Vibe): Record<Vibe, number> {
-  const top = 0.98 - 0.45 * Math.pow(r(), 2.2); // mostly confident, a few mushy
+function synthScores(r: Rng, vibe: Vibe, sure?: number): Record<Vibe, number> {
+  const roll = r();
+  const top = sure ?? 0.96 - 0.43 * Math.pow(roll, 2.2); // mostly confident, a few mushy
   const rest = 1 - top;
   const out = {} as Record<Vibe, number>;
   let wsum = 0;
@@ -204,6 +217,7 @@ interface Draft {
   text: string;
   likes: number;
   offsetH: number;
+  sure?: number;
 }
 interface Author {
   id: string;
@@ -230,9 +244,11 @@ function makeHandle(r: Rng, taken: Set<string>): string {
       style === 5 ? `@${n}_${a}_${num}` :
       style === 6 ? `@the${cap(n)}${num}` :
       `@${a}${n}${int(r, 2005, 2024) % 100}`;
-    if (!taken.has(h)) {
-      taken.add(h);
-      return h;
+    // the suffix marks every commenter as made up, so no line can be pinned on a real account
+    const marked = `${h}_demo`;
+    if (!taken.has(marked)) {
+      taken.add(marked);
+      return marked;
     }
   }
 }
@@ -282,8 +298,8 @@ export function generateDemo(opts: DemoOptions = {}): DemoData {
   const newAuthor = (name?: string): string => {
     const key = String(authors.length);
     const handle = name ?? makeHandle(r, taken);
-    if (name) taken.add(name);
-    authors.push({ id: `UCdemo${authors.length.toString(36).padStart(4, "0")}${Math.floor(r() * 36 ** 8).toString(36).padStart(8, "0")}`, name: handle, hue: int(r, 0, 35) });
+    taken.add(handle);
+    authors.push({ id: `${DEMO_ID_PREFIX}${authors.length.toString(36).padStart(4, "0")}${Math.floor(r() * 36 ** 8).toString(36).padStart(8, "0")}`, name: handle, hue: int(r, 0, 35) });
     return key;
   };
   const drafts: Draft[] = [];
@@ -310,69 +326,74 @@ export function generateDemo(opts: DemoOptions = {}): DemoData {
   };
   const humanizeLight = (rr: Rng, s: string) => (rr() < 0.25 ? s.replace(/[.!]$/, "") : s);
 
-  // Villain arcs: warm early, hostile after the sponsor video.
+  /** A character whose every comment is written for one video. */
+  const play = (handle: string, lines: readonly ScriptLine[]) => {
+    const key = newAuthor(handle);
+    for (const l of lines) {
+      if (!inRange(l.video)) continue;
+      drafts.push({ authorKey: key, videoIdx: l.video, vibe: l.vibe, text: l.text, likes: l.likes, offsetH: 0.5 + r() * 20, sure: l.sure ?? 0.76 + r() * 0.14 });
+    }
+  };
+
+  // The leads.
+  play("@DesktopDave_demo", DAVE);
+  play("@fern_watch_demo", FERN_WATCH);
+  play("@GrumpyGordon_demo", GORDON);
+  play("@barb_demo", BARB);
+  play("@sweetpea_susan_demo", SUSAN);
+  play("@NegativeNancy_demo", NANCY);
+  for (const h of HEROES) play(makeHandle(r, taken), [h]);
+
+  // More villain arcs: warm early, hostile after the sponsor video.
   const villains: { h: string; early: number[]; mid: number[]; late: number[] }[] = [
-    { h: "@DesktopDave2019_demo", early: [0, 1, 3, 4, 6, 8], mid: [11, 13], late: [16, 18, 20, 21, 23, 26, 28] },
-    { h: "@cozy_cathode_demo", early: [1, 2, 4, 5, 7, 9], mid: [14], late: [20, 22, 24, 25, 27, 29] },
     { h: "@NightOwlNorbert_demo", early: [0, 2, 3, 5, 8], mid: [12, 15], late: [17, 19, 21, 24, 26, 28] },
     { h: "@sunny_side_sam_demo", early: [2, 3, 4, 6, 7, 10], mid: [], late: [15, 18, 22, 23, 27, 29] },
-    { h: "@LoyalLlamaLuigi_demo", early: [0, 1, 2, 4, 5], mid: [10], late: [19, 20, 24, 26, 28] },
+    { h: "@LoyalLuigi_demo", early: [0, 1, 2, 4, 5], mid: [10], late: [19, 20, 24, 26, 28] },
   ];
   for (const v of villains) {
     const key = newAuthor(v.h);
-    const sig = VILLAIN_SIGNATURES[v.h];
-    const early = take(VILLAIN_EARLY, v.early.length, r);
-    // each villain's signature lines always appear
-    early[0] = sig.early[0];
-    const late = take(VILLAIN_LATE, v.late.length, r);
-    late[late.length - 1] = sig.late[0];
-    const mid = take(VILLAIN_MID, v.mid.length, r);
-    v.early.forEach((vi, i) => add(key, vi, i % 5 === 4 ? "funny" : "supportive", early[i], int(r, 12, 260)));
-    v.mid.forEach((vi, i) => add(key, vi, "critical", mid[i], int(r, 3, 40)));
-    v.late.forEach((vi, i) => add(key, vi, "toxic", late[i], int(r, 8, 190)));
+    take(VILLAIN_EARLY, v.early.length, r).forEach((t, i) => add(key, v.early[i], i % 5 === 4 ? "funny" : "supportive", t, int(r, 12, 260)));
+    take(VILLAIN_MID, v.mid.length, r).forEach((t, i) => add(key, v.mid[i], "critical", t, int(r, 3, 40)));
+    take(VILLAIN_LATE, v.late.length, r).forEach((t, i) => add(key, v.late[i], "toxic", t, int(r, 8, 190)));
   }
 
-  // Redemption arcs: nasty early, wholesome late.
+  // More redemption arcs: nasty early, wholesome late.
   const redemptions: { h: string; early: number[]; mid: number[]; late: number[] }[] = [
-    { h: "@GrumpyGordon_77_demo", early: [0, 2, 3, 5, 6], mid: [9, 12], late: [16, 19, 22, 25, 28] },
-    { h: "@TheDoubtingThomasina_demo", early: [1, 2, 4, 7], mid: [11], late: [14, 18, 21, 24, 27] },
+    { h: "@DoubtingThomasina_demo", early: [1, 2, 4, 7], mid: [11], late: [14, 18, 21, 24, 27] },
     { h: "@ironic_ingrid_demo", early: [0, 3, 4, 6, 8], mid: [10, 13], late: [17, 20, 23, 26, 29] },
+    { h: "@mild_malcolm_demo", early: [2, 5, 7, 9], mid: [12], late: [15, 19, 22, 25, 28] },
   ];
   for (const v of redemptions) {
     const key = newAuthor(v.h);
     take(REDEMPTION_EARLY, v.early.length, r).forEach((t, i) => add(key, v.early[i], i === 2 ? "critical" : "toxic", t, int(r, 2, 60)));
     take(REDEMPTION_MID, v.mid.length, r).forEach((t, i) => add(key, v.mid[i], "critical", t, int(r, 5, 80)));
-    take(REDEMPTION_LATE, v.late.length, r).forEach((t, i) => add(key, v.late[i], "supportive", t, int(r, 20, 340)));
+    take(REDEMPTION_LATE, v.late.length, r).forEach((t, i) => add(key, v.late[i], "supportive", t, int(r, 200, 900)));
   }
 
-  // Superfans: a comment on (almost) every video.
-  for (const h of ["@everyvideo_eddie_demo", "@PineconePriya_demo", "@first_like_felix_demo", "@MamaBear_Maureen_demo"]) {
+  // Superfans: a comment on (almost) every video, though never on more of them than Barb.
+  for (const h of ["@MamaBear_Maureen_demo", "@PineconePriya_demo", "@everyvideo_eddie_demo", "@first_like_felix_demo"]) {
     const key = newAuthor(h);
-    const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 20, 27)).sort((a, b) => a - b);
+    const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 20, 26)).sort((a, b) => a - b);
     const lines = take(SUPERFAN_LINES, vs.length, r);
     vs.forEach((vi, i) => add(key, vi, i % 7 === 3 ? "funny" : "supportive", lines[i], int(r, 30, 600), 0.3 + r() * 3));
+    if (h.startsWith("@MamaBear") && inRange(25)) drafts.push({ authorKey: key, videoIdx: 25, vibe: "supportive", text: MUG_LINE, likes: 6400, offsetH: 9, sure: 0.98 });
   }
 
-  // Consistent haters.
-  for (const h of ["@actually_um_gary_demo", "@NegativeNancy_01_demo", "@ratio_rick_demo"]) {
+  // More consistent haters.
+  for (const h of ["@actually_um_gary_demo", "@ratio_rick_demo", "@one_star_wanda_demo"]) {
     const key = newAuthor(h);
-    const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 13, 19)).sort((a, b) => a - b);
+    const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 12, 16)).sort((a, b) => a - b);
     const lines = take(HATER_LINES, vs.length, r);
-    vs.forEach((vi, i) => add(key, vi, i % 4 === 3 ? "critical" : "toxic", lines[i], int(r, 0, 45)));
+    vs.forEach((vi, i) => add(key, vi, i % 4 === 3 ? "critical" : "toxic", lines[i], int(r, 20, 300)));
   }
 
-  // One bad day: lovely, then a single meltdown, then an apology.
-  const badDays: { h: string; day: number }[] = [
-    { h: "@sweetpea_susan_demo", day: 13 },
-    { h: "@GentleGiant_Gabe_demo", day: 20 },
-    { h: "@ZenDenise_demo", day: 24 },
-  ];
-  badDays.forEach((b, n) => {
-    const key = newAuthor(b.h);
-    const others = [1, 3, 4, 6, 8, 10, 12, 16, 18, 22, 26, 28].filter((v) => v !== b.day && v !== b.day + 1).slice(n, n + 8);
+  // More bad days: lovely, then a single meltdown, then an apology a week later.
+  BAD_DAYS.forEach((b, n) => {
+    const key = newAuthor(b.handle);
+    const others = [1, 3, 4, 6, 8, 10, 12, 16, 18, 26, 28].filter((v) => v !== b.day && v !== b.day + 1).slice(n, n + 9);
     take(WARM_LINES, others.length, r).forEach((t, i) => add(key, others[i], "supportive", t, int(r, 3, 70)));
-    add(key, b.day, "toxic", BAD_DAY_LINES[n % BAD_DAY_LINES.length], int(r, 30, 180));
-    add(key, Math.min(29, b.day + 1), "supportive", BAD_DAY_APOLOGY[n % 2], int(r, 60, 400));
+    if (inRange(b.day)) drafts.push({ authorKey: key, videoIdx: b.day, vibe: "toxic", text: b.text, likes: int(r, 700, 2400), offsetH: 5, sure: 0.93 });
+    add(key, b.day + 1, "supportive", b.sorry, int(r, 60, 400));
   });
 
   // Comedians: bits everywhere.
@@ -381,29 +402,23 @@ export function generateDemo(opts: DemoOptions = {}): DemoData {
     const vs = shuffle(r, Array.from({ length: DEMO_VIDEO_COUNT }, (_, i) => i)).slice(0, int(r, 13, 18)).sort((a, b) => a - b);
     const lines = [...shuffle(r, c.lines), ...shuffle(r, [...GENERIC.funny])];
     vs.forEach((vi, i) => add(key, vi, "funny", lines[i], int(r, 25, 900)));
+    // the line each one is known for
+    const known = drafts.find((d) => d.authorKey === key && d.text.startsWith(c.lines[0].slice(0, 12)));
+    if (known) known.sure = 0.98;
   }
 
-  // Reply guys: many comments per video, replying to everything.
-  {
-    const key = newAuthor("@well_actually_wendell_demo");
+  // Reply guys: many comments per video. Within the line pool (about 1.2 uses a line at most), or they read as bots.
+  for (const g of [
+    { h: "@actually_wendell_demo", lines: WENDELL_LINES, from: 0, likes: 6 },
+    { h: "@reply_all_rhonda_demo", lines: RHONDA_LINES, from: 1, likes: 12 },
+  ]) {
+    const key = newAuthor(g.h);
     let n = 0;
-    // Stay within the line pool (about 1.2 uses per line at most): a pasted-everywhere account is filtered as a bot.
-    for (let vi = 0; vi < 16; vi++) {
+    for (let vi = g.from; vi < 16; vi++) {
       const k = int(r, 1, 2);
       for (let j = 0; j < k; j++) {
-        const line = WENDELL_LINES[n++ % WENDELL_LINES.length];
-        add(key, vi, line.vibe, line.text, int(r, 0, 6), 0.2 + r() * 4 + j * 6);
-      }
-    }
-  }
-  {
-    const key = newAuthor("@reply_all_rhonda_demo");
-    let n = 3;
-    for (let vi = 1; vi < 16; vi++) {
-      const k = int(r, 1, 2);
-      for (let j = 0; j < k; j++) {
-        const line = RHONDA_LINES[n++ % RHONDA_LINES.length];
-        add(key, vi, line.vibe, line.text, int(r, 0, 12), 0.5 + r() * 5 + j * 8);
+        const line = g.lines[n++ % g.lines.length];
+        add(key, vi, line.vibe, line.text, int(r, 0, g.likes), 0.2 + r() * 4 + j * 6);
       }
     }
   }
@@ -460,7 +475,7 @@ export function generateDemo(opts: DemoOptions = {}): DemoData {
     if (used >= cap) continue;
     perVid.set(d.videoIdx, used + 1);
     const au = authors[Number(d.authorKey)];
-    const scores = synthScores(r, d.vibe);
+    const scores = synthScores(r, d.vibe, d.sure);
     comments.push({
       id: `dc_${comments.length.toString(36)}`,
       videoId: shortId(d.videoIdx),

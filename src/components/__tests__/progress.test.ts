@@ -29,8 +29,8 @@ describe("totalExpected", () => {
 
 describe("replayDateLabel", () => {
   it("reads the date out of a run id", () => {
-    expect(replayDateLabel("mrbeast-20261014-153500")).toBe("14 Oct 2026");
-    expect(replayDateLabel("mrbeast-20261014-153500-2")).toBe("14 Oct 2026");
+    expect(replayDateLabel("somechannel-20261014-153500")).toBe("14 Oct 2026");
+    expect(replayDateLabel("somechannel-20261014-153500-2")).toBe("14 Oct 2026");
   });
   it("is null for ids without a stamp", () => {
     expect(replayDateLabel("whatever")).toBeNull();

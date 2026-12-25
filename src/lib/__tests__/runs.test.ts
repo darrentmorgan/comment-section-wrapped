@@ -15,9 +15,9 @@ const scores = { toxic: 0, critical: 0, supportive: 1, funny: 0, question: 0, sp
 const comment = (i: number): ClassifiedComment => ({
   id: `c${i}`, videoId: "v1", authorId: "u" + i, authorName: "@u" + i, text: `hi ${i}`, likes: 0, publishedAt: "2026-01-01T00:00:00Z", vibe: "supportive", scores, sentiment: 1,
 });
-const result = (handle = "@MrBeast"): WrappedResult =>
+const result = (handle = "@SomeChannel"): WrappedResult =>
   ({
-    channel: { id: "UC1", title: "MrBeast", handle, avatar: "" },
+    channel: { id: "UC1", title: "SomeChannel", handle, avatar: "" },
     videos: [], totals: { comments: 3, commenters: 3, byVibe: { toxic: 0, critical: 0, supportive: 3, funny: 0, question: 0, spam: 0 }, avgSentiment: 1 },
     personas: [], topComments: { funniest: [], nastiest: [], sweetest: [] }, perVideo: [],
     usage: { inputTokens: 1, costUsd: 0.1, elapsedMs: 1, classifyCalls: 1 }, demo: false,
@@ -25,12 +25,12 @@ const result = (handle = "@MrBeast"): WrappedResult =>
 
 describe("makeRunId", () => {
   it("is <handle>-<yyyymmdd-hhmmss> and filesystem safe", () => {
-    expect(makeRunId("@MrBeast", new Date(2026, 9, 14, 9, 5, 7))).toBe("MrBeast-20261014-090507");
+    expect(makeRunId("@SomeChannel", new Date(2026, 9, 14, 9, 5, 7))).toBe("SomeChannel-20261014-090507");
     expect(makeRunId("../../etc/@x y", new Date(2026, 0, 2, 3, 4, 5))).toBe("etc-x-y-20260102-030405");
     expect(makeRunId("", new Date(2026, 0, 2, 3, 4, 5))).toBe("channel-20260102-030405");
   });
   it("rejects path traversal ids", () => {
-    expect(isSafeRunId("MrBeast-20261014-090507")).toBe(true);
+    expect(isSafeRunId("SomeChannel-20261014-090507")).toBe(true);
     expect(isSafeRunId("..")).toBe(false);
     expect(isSafeRunId("a/b")).toBe(false);
     expect(isSafeRunId("")).toBe(false);
@@ -51,15 +51,15 @@ describe("save / list / load", () => {
       now += 250;
     }
     const id = await saveRun({ events: r2.events, result: result(), comments: [comment(1), comment(2), comment(3)], now: new Date(2026, 9, 14, 9, 5, 7) }, dir);
-    expect(id).toBe("MrBeast-20261014-090507");
+    expect(id).toBe("SomeChannel-20261014-090507");
     const lines = readFileSync(path.join(dir, id, "events.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
     expect(lines.map((l) => l.t)).toEqual([0, 250, 500]);
     expect(lines[2].event.type).toBe("result");
     expect(readFileSync(path.join(dir, id, "comments.jsonl"), "utf8").trim().split("\n")).toHaveLength(3);
-    expect(JSON.parse(readFileSync(path.join(dir, id, "result.json"), "utf8")).channel.title).toBe("MrBeast");
+    expect(JSON.parse(readFileSync(path.join(dir, id, "result.json"), "utf8")).channel.title).toBe("SomeChannel");
 
     const list = await listRuns(dir);
-    expect(list).toEqual([expect.objectContaining({ id, channelTitle: "MrBeast", comments: 3 })]);
+    expect(list).toEqual([expect.objectContaining({ id, channelTitle: "SomeChannel", comments: 3 })]);
     expect(typeof list[0].createdAt).toBe("string");
 
     const loaded = await loadRun(id, dir);

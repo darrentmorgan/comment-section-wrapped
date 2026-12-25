@@ -18,7 +18,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Plays a privacy-safe recording directly from static assets. */
+/** Plays an exported run (the shipped one is made up) directly from static assets. */
 export async function* staticReplay(id: string, signal: AbortSignal, fetchImpl: typeof fetch = fetch): AsyncGenerator<ProgressEvent> {
   if (signal.aborted) return;
   if (!isSafeRunId(id)) {

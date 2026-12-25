@@ -72,14 +72,14 @@ export interface WrappedResult {
     avgSentiment: number;
   };
   personas: Persona[]; // ranked, a few per kind
-  /** Optional: the commenter who showed up on the most videos (absent on older saved runs and in demo data). */
+  /** Optional: the commenter who showed up on the most videos (absent on older saved runs). */
   mostLoyal?: MostLoyal;
   topComments: { funniest: ClassifiedComment[]; nastiest: ClassifiedComment[]; sweetest: ClassifiedComment[] };
   perVideo: { videoId: string; avgSentiment: number; byVibe: Record<Vibe, number> }[];
   usage: {
     inputTokens: number;
     costUsd: number; // actual ScaleDown cost
-    elapsedMs: number; // live: time ScaleDown classify requests were in flight (NOT end-to-end). demo: simulated
+    elapsedMs: number; // live: time ScaleDown classify requests were in flight (NOT end-to-end). demo: estimated
     endToEndMs?: number; // live only: whole run including YouTube fetching
     classifyCalls: number;
     /** comments fetched but not classified (a batch ScaleDown kept failing on); absent on older saved runs */
@@ -227,7 +227,12 @@ export interface ShowdownSummary {
   seed: number;
   sampleSize: number;
   refereeSize: number;
-  totalComments: number; // in the whole run
+  totalComments?: number; // in the whole run
+  /**
+   * True when the readers were compared on a private sample from somewhere other than the channel on screen, as in the
+   * no-keys demo: real measurements shown beside a made-up channel. The UI must then say the two are separate.
+   */
+  separateSample?: boolean;
   poolSize?: number; // de-duplicated comments projections are based on
   questionsHash: string;
   readers: ShowdownReader[];
@@ -239,7 +244,7 @@ export interface ShowdownSummary {
   /** Plain statements generated from measured numbers. No vendor claims. */
   learned: string[];
   /** how many comments split the model readers, so the picked examples can be read as a sample */
-  disagreementCounts: { compared: number; split: number; cameraSafe: number };
+  disagreementCounts: { compared: number; split: number; cameraSafe?: number };
   /** Honest caveats the UI should show (sample is biased, agreement is not accuracy, ...). */
   caveats: string[];
   simulated?: boolean; // true only for the mock stream; never written to disk

@@ -16,7 +16,8 @@ interface SavedRun {
   id: string;
   channelTitle: string;
   comments: number;
-  recordedAt: string;
+  /** the shipped demo is invented; a local export of a live run is not */
+  madeUp?: boolean;
 }
 
 export function Hero({
@@ -113,14 +114,14 @@ export function Hero({
           transition={{ delay: 0.9, duration: 0.8 }}
           className="mt-[3.2vmin] max-w-[34ch] text-[clamp(1.05rem,2.6vmin,1.6rem)] [@media(orientation:portrait)]:text-[clamp(1.0625rem,3.6vw,2rem)] leading-snug text-mute"
         >
-          An experiment in how models read a comment section. Watch a recorded run, or bring your own keys to read a channel and find its moods and recurring stories.
+          An experiment in how models read a comment section. Watch the demo, or bring your own keys to read a channel and find its moods and recurring stories.
         </motion.p>
 
         <div className="mt-[max(1.75rem,4vmin)] flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-          <button type="button" onClick={() => onReplay?.("latest")} className="w-full bg-bone px-6 py-4 text-[15px] font-semibold text-ink hover:opacity-85 sm:w-auto sm:text-sm">Watch the MrBeast run</button>
+          <button type="button" onClick={() => onReplay?.("latest")} className="w-full bg-bone px-6 py-4 text-[15px] font-semibold text-ink hover:opacity-85 sm:w-auto sm:text-sm">Watch the demo</button>
           <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="w-full border border-bone/40 px-6 py-4 text-[15px] text-bone hover:border-bone sm:w-auto sm:text-sm">Run it on any channel</button>
         </div>
-        {recording && <p className="mt-3 text-sm text-mute">{recording.channelTitle} · {fmtInt(recording.comments)} comments · recorded run, no keys needed</p>}
+        {recording && <p className="mt-3 text-sm text-mute">{recording.madeUp ? `${recording.channelTitle}, a made-up channel · ${fmtInt(recording.comments)} made-up comments` : `${recording.channelTitle} · ${fmtInt(recording.comments)} comments`} · no keys needed</p>}
         {error && <p role="alert" className="mt-4 border-l-2 border-toxic pl-3 text-sm text-bone">{error}</p>}
 
         {expanded && <>

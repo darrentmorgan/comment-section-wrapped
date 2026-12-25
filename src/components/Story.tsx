@@ -12,6 +12,7 @@ import { fmtDuration, fmtInt, fmtMoney, fmtMonth, pct } from "./format";
 import { Avatar, CommentText, Handle } from "./mask";
 import { AgreementSlide, CardsSlide, DisagreeSlide, EDGE_FIRST_MS, EDGE_STEP_MS, EdgeSlide, RaceSlide, VerdictSlide } from "./ShowdownSlides";
 import { type ShowdownView, edgeOf, pickDisagreements, ran } from "./showdown";
+import { MEASURED_COMMENTS_PER_SEC } from "@/lib/util";
 import { spacePausesStory } from "./progress";
 import { KIND_META, VIBE_META, VIBE_ORDER, sentColor, spread } from "./vibes";
 
@@ -57,7 +58,9 @@ function IntroSlide({ r }: { r: WrappedResult }) {
         </motion.div>
       </div>
       <Sub delay={1.3}>
-        The top ~1,000 comments on each of the last {r.videos.length} videos, read by a model so I did not have to.
+        {r.demo
+          ? `A made-up channel with ${r.videos.length} made-up videos, to show what the app finds in a comment section.`
+          : `The top ~1,000 comments on each of the last ${r.videos.length} videos, read by a model so I did not have to.`}
       </Sub>
     </Shell>
   );
@@ -475,25 +478,26 @@ function HeatSlide({ r }: { r: WrappedResult }) {
 function ReceiptSlide({ r, replay, hasShowdown }: { r: WrappedResult; replay?: string; hasShowdown?: boolean }) {
   const u = r.usage;
   const dp = u.costUsd < 0.1 ? 4 : 2;
-  const timeWord = r.demo ? "simulated classification" : "classification time";
+  // Nothing in the demo is sent to a model, so its bill is an estimate from my own measurements and says so.
+  const timeWord = r.demo ? "estimated" : "classification time";
   return (
     <Shell accent="#7fa88a">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <motion.h2 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="display-soft text-[calc(var(--kb)*clamp(1.4rem,4.4vmin,3rem))]">
-          The first reader (ScaleDown batch classify, 50 comments per request) got through <b className="font-semibold">{fmtInt(r.totals.comments)}</b> comments.
+          {r.demo ? "Reading" : "The first reader (ScaleDown batch classify, 50 comments per request) got through"} <b className="font-semibold">{fmtInt(r.totals.comments)}</b> comments{r.demo ? " for real would be cheap and quick." : "."}
         </motion.h2>
-        {r.demo && <span className="kicker border border-critical/70 px-3 py-1 !text-critical">Simulated demo data</span>}
+        {r.demo && <span className="kicker border border-critical/70 px-3 py-1 !text-critical">An estimate, not a run</span>}
         {replay && !r.demo && <span className="kicker border border-bone/25 px-3 py-1">Replay of a live run, {replay}</span>}
       </div>
       <div className="st-split">
         <div>
-          <p className="kicker">It cost</p>
+          <p className="kicker">{r.demo ? "It would cost about" : "It cost"}</p>
           <div className="display st-hero-num tabular-nums leading-[0.95] text-supportive">
             <CountUp to={u.costUsd} format={(n) => fmtMoney(n, dp)} duration={2} delay={0.5} />
           </div>
         </div>
         <div>
-          <p className="kicker">and took</p>
+          <p className="kicker">{r.demo ? "and take about" : "and took"}</p>
           <div className="display st-hero-num tabular-nums leading-[0.95] text-question">
             <CountUp to={u.elapsedMs / 1000} format={(n) => `${n.toFixed(1)} sec`} duration={2} delay={0.5} />
           </div>
@@ -501,11 +505,13 @@ function ReceiptSlide({ r, replay, hasShowdown }: { r: WrappedResult; replay?: s
         </div>
       </div>
       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.6 }} className="st-foot max-w-[84ch] leading-[1.3] text-bone/70">
-        {fmtInt(u.inputTokens)} input tokens, {fmtInt(u.classifyCalls)} classify calls, cost as reported by the API.
+        {r.demo
+          ? `Worked out from what ScaleDown batch classify cost and how fast it ran in my own tests in October 2026: ${fmtMoney((u.costUsd / Math.max(1, r.totals.comments)) * 1000, 3)} per 1,000 comments, ${MEASURED_COMMENTS_PER_SEC} comments a second.`
+          : `${fmtInt(u.inputTokens)} input tokens, ${fmtInt(u.classifyCalls)} classify calls, cost as reported by the API.`}
         {!r.demo && ` Time is classification only${u.endToEndMs ? ` (${fmtDuration(u.endToEndMs)} end to end, including YouTube fetching)` : ""}.`}
         {u.unclassified ? ` ${fmtInt(u.unclassified)} comments could not be classified.` : ""}
-        {u.estimated ? " Some token counts are estimated." : ""}
-        {hasShowdown ? " That is one reader's whole-channel run. A fair side-by-side comes next." : ""}
+        {u.estimated && !r.demo ? " Some token counts are estimated." : ""}
+        {hasShowdown ? (r.demo ? " The test comes next, and that part is real." : " That is one reader's whole-channel run. A fair side-by-side comes next.") : ""}
       </motion.p>
     </Shell>
   );
@@ -597,7 +603,7 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
       out.push({ id: "sd-cards", ms: ms(7000), render: () => <CardsSlide view={sd} /> });
       out.push({ id: "sd-agree", ms: ms(9000), render: () => <AgreementSlide view={sd} /> });
       const edge = edgeOf(sd);
-      if (edge) out.push({ id: "sd-edge", ms: ms(EDGE_FIRST_MS + edge.examples.length * EDGE_STEP_MS + 900), render: () => <EdgeSlide view={sd} /> });
+      if (edge) out.push({ id: "sd-edge", ms: ms(edge.examples.length ? EDGE_FIRST_MS + edge.examples.length * EDGE_STEP_MS + 900 : 6000), render: () => <EdgeSlide view={sd} /> });
       pickDisagreements(sd.disagreements, 4).forEach((d, i) => out.push({ id: `sd-dis-${d.id}`, ms: ms(7500), render: () => <DisagreeSlide view={sd} d={d} index={i} /> }));
       out.push({ id: "sd-verdict", ms: ms(9500), render: () => <VerdictSlide view={sd} /> });
     }
@@ -693,9 +699,10 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
         {paused && <span className="bg-bone px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">Paused</span>}
       </div>
 
-      {result.demo && (
+      {/* the comparison slides carry their own "real test" label instead */}
+      {result.demo && !(cur.id.startsWith("sd-") && showdown?.separateSample) && (
         <div className="pointer-events-none absolute bottom-[max(0.75rem,2vmin)] left-[max(0.75rem,2vmin)] z-30 border border-bone/20 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-bone/80">
-          Demo mode · fictional data and people
+          Demo · made-up channel and people
         </div>
       )}
     </main>

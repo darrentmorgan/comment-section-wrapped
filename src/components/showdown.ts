@@ -86,6 +86,10 @@ export interface ShowdownView {
   totalCostUsd: number;
   /** de-duplicated comments the whole-channel projection is based on */
   poolSize?: number;
+  /** real numbers from a private sample that has nothing to do with the channel on screen (the no-keys demo) */
+  separateSample?: boolean;
+  /** ISO time the comparison was run */
+  measuredAt?: string;
   /** honest caveats from the server summary, shown on the verdict and the dashboard */
   caveats: string[];
   /** how many comments split the model readers, and how many were compared at all */
@@ -141,7 +145,8 @@ export function pickDisagreements(list: DisagreementView[], n = 4): Disagreement
 
 /**
  * Code vs models: the keyword-rules reader, the always-guess baseline, the per-comment model closest to the referee,
- * and up to 3 readable comments the rules got wrong and the models got right. Null when any piece is missing.
+ * and up to 3 readable comments the rules got wrong and the models got right. Null when any piece is missing. A separate
+ * sample has no comments to show, so there the numbers stand alone.
  */
 export function edgeOf(view: ShowdownView): { rules: ShowdownReader; guess?: ShowdownReader; best: ShowdownReader; examples: CodeMissView[] } | null {
   const base = view.readers.filter((r) => ran(r) && r.kind === "baseline" && r.vsReferee);
@@ -151,7 +156,7 @@ export function edgeOf(view: ShowdownView): { rules: ShowdownReader; guess?: Sho
     .filter((r) => ran(r) && (r.kind === "decision" || r.kind === "llm") && r.mode === "per-comment" && r.vsReferee)
     .sort((a, b) => b.vsReferee!.value - a.vsReferee!.value)[0];
   const examples = (view.codeMisses ?? []).filter((m) => isWatchable(m.text)).slice(0, 3);
-  if (!rules || !best || !examples.length) return null;
+  if (!rules || !best || (!examples.length && !view.separateSample)) return null;
   return { rules, guess, best, examples };
 }
 
@@ -367,6 +372,8 @@ export function toShowdownView(body: { summary?: ShowdownSummary; disagreements?
     codeMisses: (body?.codeMisses ?? []).filter((m) => m.cameraSafe).map((m) => ({ id: m.commentId, text: m.text, rules: m.rules, referee: m.referee, right: m.right, of: m.of })),
     totalCostUsd: s.totalCostUsd,
     poolSize: s.poolSize,
+    separateSample: s.separateSample,
+    measuredAt: s.createdAt,
     caveats: Array.isArray(s.caveats) ? s.caveats : [],
     split: s.disagreementCounts ? { compared: s.disagreementCounts.compared, split: s.disagreementCounts.split } : undefined,
   };

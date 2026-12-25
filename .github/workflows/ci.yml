@@ -33,7 +33,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps --only-shell chromium
-      # Walks the recorded demo in a real browser: no keys, no secrets.
+      # Walks the made-up demo in a real browser: no keys, no secrets.
       - run: pnpm walk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

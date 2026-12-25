@@ -21,7 +21,7 @@ describe("parseChannelInput", () => {
   it("parses ids, handles, urls, legacy forms", () => {
     expect(parseChannelInput(UC)).toEqual({ kind: "id", value: UC });
     expect(parseChannelInput(`https://www.youtube.com/channel/${UC}`)).toEqual({ kind: "id", value: UC });
-    expect(parseChannelInput("@MrBeast")).toEqual({ kind: "handle", value: "@MrBeast" });
+    expect(parseChannelInput("@SomeChannel")).toEqual({ kind: "handle", value: "@SomeChannel" });
     expect(parseChannelInput("https://youtube.com/@some.handle/videos?x=1")).toEqual({ kind: "handle", value: "@some.handle" });
     expect(parseChannelInput("youtube.com/@%E3%83%86%E3%82%B9%E3%83%88")).toEqual({ kind: "handle", value: "@テスト" });
     expect(parseChannelInput("https://www.youtube.com/user/legacyName")).toEqual({ kind: "username", value: "legacyName" });

@@ -9,13 +9,14 @@ void React;
 const INK = "#15130f";
 const BONE = "#efe8da";
 const MUTE = "#9a9282";
-// The recorded MrBeast run's mood mix, so the bar is real data, not decoration.
+// The made-up demo channel's mood mix, in the order the site shows it. `pnpm demo` data, rounded.
 const MOOD = [
-  { color: "#7fa88a", share: 65 },
-  { color: "#a98fb0", share: 12 },
-  { color: "#7e98b0", share: 9 },
-  { color: "#d08a52", share: 8 },
-  { color: "#8a8273", share: 4 },
+  { color: "#7fa88a", share: 25 },
+  { color: "#a98fb0", share: 18 },
+  { color: "#7e98b0", share: 16 },
+  { color: "#d08a52", share: 24 },
+  { color: "#d0614a", share: 10 },
+  { color: "#8a8273", share: 6 },
 ];
 
 // Satori needs TTF/OTF, so ask Google Fonts with a user agent that gets TTF back.
@@ -42,7 +43,7 @@ async function main() {
               <div key={i} style={{ display: "flex", flexGrow: m.share, background: m.color }} />
             ))}
           </div>
-          <div style={{ display: "flex", fontSize: 30, color: MUTE }}>59,751 MrBeast comments · 7 AI readers compared on 1,000</div>
+          <div style={{ display: "flex", fontSize: 30, color: MUTE }}>Watch the demo: one made-up channel, one villain, one Barb</div>
         </div>
       </div>
     ),

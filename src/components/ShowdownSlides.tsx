@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Vibe } from "@/lib/types";
 import { EASE, Shell, Title } from "./storyKit";
-import { fmtInt, fmtMoney } from "./format";
+import { fmtDay, fmtInt, fmtMoney } from "./format";
 import { CommentText } from "./mask";
 import { usePhone } from "./usePortrait";
 import { VIBE_META } from "./vibes";
@@ -31,6 +31,12 @@ export const RACE_MS = 6000;
 export function SimBadge({ view }: { view: ShowdownView }) {
   if (!view.simulated) return null;
   return <span className="kicker w-fit border border-critical/70 px-3 py-1 !text-critical">SIMULATED, placeholder numbers</span>;
+}
+
+/** Shown on every comparison slide in the demo: these numbers are real, the channel around them is not. */
+function RealBadge({ view }: { view: ShowdownView }) {
+  if (!view.separateSample) return null;
+  return <span className="kicker w-fit border border-supportive/70 px-3 py-1 !text-supportive">Real test, separate from this made-up channel</span>;
 }
 
 /** Elapsed ms from mount up to `max`; jumps to the end for reduced motion. */
@@ -90,9 +96,10 @@ export function RaceSlide({ view }: { view: ShowdownView }) {
     <Shell accent={ACCENT}>
       <div className="flex flex-col gap-3">
         <div className="[&_h2]:!text-[calc(var(--kt)*clamp(1.8rem,5.6vmin,4.6rem))]">
-          <Title size="big">Then I made {noun} argue about {fmtInt(view.sampleSize)} of them.</Title>
+          <Title size="big">{view.separateSample ? `For real, I made ${noun} read ${fmtInt(view.sampleSize)} comments.` : `Then I made ${noun} argue about ${fmtInt(view.sampleSize)} of them.`}</Title>
         </div>
         <SimBadge view={view} />
+        <RealBadge view={view} />
       </div>
       <div className="flex flex-1 flex-col justify-evenly gap-[2dvh]">
         <ul className="flex flex-col gap-[1dvh]" aria-label="Readers racing through the same comments">
@@ -103,7 +110,7 @@ export function RaceSlide({ view }: { view: ShowdownView }) {
         {/* the agreement slide shows the baselines again, so a phone drops them here to fit the lanes */}
         {dummies.length > 0 && (
           <div className="flex flex-col gap-1 border-y border-bone/15 py-2.5 max-sm:hidden">
-            <p className="kicker">Free baselines, no model: done before the race starts</p>
+            <p className="kicker">Free baseline{dummies.length > 1 ? "s" : ""}, no model: done before the race starts</p>
             <p className="st-meta text-bone/70">{dummies.map((r) => r.label).join(" · ")}</p>
           </div>
         )}
@@ -112,7 +119,7 @@ export function RaceSlide({ view }: { view: ShowdownView }) {
         </p>
       </div>
       <p className="sd-small text-bone/60">
-        Same comments, same two questions for every per-comment reader{flight ? `, ${flight} requests at a time each` : ""}. The batch lane is a different job (50 comments per request, vibe only) and gets no place. A sped-up replay of the measured run.
+        Same comments, same two questions for every per-comment reader{flight ? `, ${flight} requests at a time each` : ""}. The batch lane is a different job (50 comments per request, vibe only) and gets no place. A sped-up replay of the {view.separateSample && view.measuredAt ? `run I measured on ${fmtDay(view.measuredAt)}, on real comments that are not shown here` : "measured run"}.
         {notRun.length > 0 && ` Not run: ${notRun.map((r) => r.label).join(", ")}${notRun.some((r) => r.note) ? ` (${notRun.find((r) => r.note)?.note})` : ""}.`}
       </p>
     </Shell>
@@ -171,6 +178,7 @@ export function CardsSlide({ view }: { view: ShowdownView }) {
       <div className="flex flex-col gap-3">
         <Title size="big">What each one cost, and how long it took</Title>
         <SimBadge view={view} />
+        <RealBadge view={view} />
       </div>
       {phone ? (
         <PhoneCostList view={view} shown={shown} cheapest={cheapest} fastest={fastest} serialAll={serialAll} />
@@ -227,7 +235,7 @@ export function CardsSlide({ view }: { view: ShowdownView }) {
       )}
       {/* the phone list carries its own one-line legend; the dashboard table repeats these caveats in full */}
       <p className="sd-small max-w-[78ch] text-bone/60 max-sm:hidden">
-        {anyApi && "Costs as reported by each API, weighted to the channel's usual mix of comments. "}
+        {anyApi && (view.separateSample ? "Costs as reported by each API, averaged over the sample. " : "Costs as reported by each API, weighted to the channel's usual mix of comments. ")}
         {anyComputed && "Where an API gave no cost, it is tokens times list price. "}
         {flight ? `Under load means ${flight} requests in flight at once for every per-comment reader; ` : "Under load means each reader's own setting; "}
         throughput comes from that run. Cost counts successful responses only.
@@ -377,6 +385,10 @@ export function AgreementSlide({ view }: { view: ShowdownView }) {
       <div className="flex flex-col gap-3">
         <Title size="big">Who agreed?</Title>
         <SimBadge view={view} />
+        <RealBadge view={view} />
+        {view.separateSample && view.split && (
+          <p className="st-meta text-bone/80">{fmtInt(view.split.split)} of {fmtInt(view.split.compared)} comments got more than one answer.</p>
+        )}
       </div>
       <div className={hasBars && view.matrix ? "st-split" : ""} style={{ ["--cols" as string]: "minmax(0,1fr) minmax(0,1.5fr)" }}>
         <RefereeBars view={view} />
@@ -419,6 +431,7 @@ export function EdgeSlide({ view }: { view: ShowdownView }) {
       <div className="flex flex-col gap-2">
         <Title size="big">Could plain code do this?</Title>
         <SimBadge view={view} />
+        <RealBadge view={view} />
       </div>
       <div className="st-split" style={{ ["--cols" as string]: "minmax(0,1fr) minmax(0,1.15fr)" }}>
         <div className="flex flex-col gap-[1.6dvh]">
@@ -440,17 +453,19 @@ export function EdgeSlide({ view }: { view: ShowdownView }) {
             ))}
           </ul>
           <motion.p className="st-meta font-semibold" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.9, duration: 0.7, ease: EASE }}>
-            {gap > 0 ? <>The model is <span style={{ color: "#7fa88a" }}>{gap} points</span> closer. Here is where the code loses:</> : <>No gap on this sample. Code held its own.</>}
+            {gap > 0 ? <>The model is <span style={{ color: "#7fa88a" }}>{gap} points</span> closer.{n > 0 && " Here is where the code loses:"}</> : <>No gap on this sample. Code held its own.</>}
           </motion.p>
         </div>
-        <div className="relative min-h-[34dvh]">
-          <AnimatePresence mode="wait">
-            <MissCard key={e.examples[i].id} m={e.examples[i]} first={i === 0} />
-          </AnimatePresence>
-        </div>
+        {n > 0 && (
+          <div className="relative min-h-[34dvh]">
+            <AnimatePresence mode="wait">
+              <MissCard key={e.examples[i].id} m={e.examples[i]} first={i === 0} />
+            </AnimatePresence>
+          </div>
+        )}
       </div>
       <p className="sd-small text-mute">
-        Real comments from the sample. The referee is also a model, so this is agreement, not accuracy{view.refereeN ? `, on ${fmtInt(view.refereeN)} comments it read` : ""}.
+        {n > 0 && "Real comments from the sample. "}The referee is also a model, so this is agreement, not accuracy{view.refereeN ? `, on ${fmtInt(view.refereeN)} comments it read` : ""}.
       </p>
     </Shell>
   );
@@ -519,6 +534,7 @@ export function DisagreeSlide({ view, d, index }: { view: ShowdownView; d: Disag
         <Title size="big">{ORDINAL[Math.min(index, ORDINAL.length - 1)]}</Title>
         <div className="flex flex-wrap gap-2">
           <SimBadge view={view} />
+          <RealBadge view={view} />
           {d.tag && <span className="kicker border border-bone/25 px-3 py-0.5">{d.tag}</span>}
         </div>
       </div>
@@ -601,6 +617,7 @@ export function VerdictSlide({ view }: { view: ShowdownView }) {
       <div className="flex flex-col gap-3">
         <Title size="big">{v.headline}</Title>
         <SimBadge view={view} />
+        <RealBadge view={view} />
       </div>
       {v.tiles.length > 0 && (
         <ul className="grid gap-[clamp(8px,1.6vmin,18px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
@@ -634,7 +651,7 @@ export function VerdictSlide({ view }: { view: ShowdownView }) {
         </ul>
       </motion.div>
       <p className="st-meta num text-mute">
-        Total spent on the showdown: {fmtMoney(view.totalCostUsd, view.totalCostUsd < 0.1 ? 4 : 2)} across {models} AI readers{dummies ? `, ${dummies} free baselines` : ""} and {fmtInt(view.sampleSize)} comments.
+        Total spent on the showdown: {fmtMoney(view.totalCostUsd, view.totalCostUsd < 0.1 ? 4 : 2)} across {models} AI readers{dummies ? `, ${dummies} free baseline${dummies > 1 ? "s" : ""}` : ""} and {fmtInt(view.sampleSize)} comments.
       </p>
     </Shell>
   );

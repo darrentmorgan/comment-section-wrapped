@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "showdown": "tsx scripts/showdown.ts",
+    "demo": "tsx scripts/build-demo.ts",
     "og": "tsx scripts/og-image.tsx",
     "walk": "node scripts/walk-demo.mjs"
   },

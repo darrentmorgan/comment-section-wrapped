@@ -132,9 +132,11 @@ async function walk(browser, origin, { name, ...size }) {
     fault(`console error: ${m.text()}`);
   });
 
-  const look = async (label, { story = false, fullPage = false } = {}) => {
+  const look = async (label, { story = false, fullPage = false, demo = false } = {}) => {
     where = label;
     for (const f of await page.evaluate(layoutFaults, { story })) fault(f);
+    // every screen a viewer could screenshot and share has to say the channel is made up
+    if (demo && !/made[- ]up/i.test(await page.locator("body").innerText())) fault("nothing on screen says the demo is made up");
     // text shortened with an ellipsis is by design, but worth a look in the screenshot
     const shortened = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => !e.closest(".wcard") && ((getComputedStyle(e).webkitLineClamp !== "none" && e.scrollHeight > e.clientHeight + 2) || (getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1))).map((e) => e.textContent.trim().slice(0, 50)));
     const file = `${name}-${String(++shot).padStart(2, "0")}-${label}.png`;
@@ -145,7 +147,7 @@ async function walk(browser, origin, { name, ...size }) {
   await page.goto(`${origin}/`);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.waitForTimeout(1500);
-  await look("home", { fullPage: true });
+  await look("home", { fullPage: true, demo: true });
   await page.getByRole("button", { name: /any channel/i }).click();
   await page.waitForTimeout(500);
   await look("home-keys", { fullPage: true });
@@ -155,7 +157,7 @@ async function walk(browser, origin, { name, ...size }) {
   await page.goto(`${origin}/?replay=latest`);
   await page.getByText("comments pulled").waitFor();
   await page.waitForTimeout(6000);
-  await look("reading");
+  await look("reading", { demo: true });
   await page.locator(".story-root").waitFor({ timeout: 60_000 });
   // Hold the slide timer without the Paused badge, so each slide can be left to finish its animation.
   await page.addStyleTag({ content: `.story-root [style*="barfill"] { animation-play-state: paused !important; }` });
@@ -169,14 +171,14 @@ async function walk(browser, origin, { name, ...size }) {
     const ms = await page.locator('.story-root [style*="barfill"]').evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) * 1000);
     await page.waitForTimeout(ms);
     const title = await page.locator(".story-root h2").first().textContent({ timeout: 1000 }).catch(() => "");
-    await look(`slide-${i}-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30)}`, { story: true });
+    await look(`slide-${i}-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30)}`, { story: true, demo: true });
     if (i < total) await page.keyboard.press("ArrowRight");
   }
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Replay story" }).waitFor();
   await page.waitForTimeout(2000);
-  await look("dashboard-top");
-  await look("dashboard", { fullPage: true });
+  await look("dashboard-top", { demo: true });
+  await look("dashboard", { fullPage: true, demo: true });
   await context.close();
   return faults;
 }

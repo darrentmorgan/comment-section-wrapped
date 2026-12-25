@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 const title = "Comment Section Wrapped";
-// One model read the whole channel; the 7-way comparison ran on a 1,000-comment sample. Keep the two apart here.
-const description = "An experiment: AI read 59,751 MrBeast comments, then 7 AI readers were compared on 1,000 of them. Watch the recorded run, or bring your own keys and read any channel.";
+// The channel in the demo is made up; the 7-way comparison is real and ran on other comments. Keep the two apart here.
+const description = "A villain, a redemption arc and a regular called Barb. Watch AI read a made-up comment section, see how 7 real AI readers compared, or bring your own keys and read any channel.";
 
 // Chat apps and X need absolute image URLs, hence metadataBase. Set SITE_URL at build time when hosting elsewhere.
 export const metadata: Metadata = {
