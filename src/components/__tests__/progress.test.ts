@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { replayDateLabel, totalExpected, videosOpened } from "../progress";
+import { replayDateLabel, spacePausesStory, totalExpected, videosOpened } from "../progress";
 
 const vids = (n: number, commentCount: number) => Array.from({ length: n }, () => ({ commentCount }));
 
@@ -35,5 +35,14 @@ describe("replayDateLabel", () => {
   it("is null for ids without a stamp", () => {
     expect(replayDateLabel("whatever")).toBeNull();
     expect(replayDateLabel("x-20269999-000000")).toBeNull();
+  });
+});
+
+describe("spacePausesStory", () => {
+  const el = (tag: string) => ({ matches: (s: string) => s.split(", ").includes(tag) }) as unknown as EventTarget;
+  it("leaves Space to a focused control", () => expect(spacePausesStory(el("button"))).toBe(false));
+  it("pauses from anywhere else", () => {
+    expect(spacePausesStory(el("body"))).toBe(true);
+    expect(spacePausesStory(null)).toBe(true);
   });
 });

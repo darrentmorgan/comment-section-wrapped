@@ -70,7 +70,11 @@ export function StreamerToggle({ on, onChange, className = "" }: { on: boolean; 
       data-nonav
       role="switch"
       aria-checked={on}
-      onClick={() => onChange(!on)}
+      onClick={(e) => {
+        // A tap or click must not keep focus, or the next Space (pause) would flip this and unmask names.
+        if (e.detail > 0) e.currentTarget.blur();
+        onChange(!on);
+      }}
       className={`group flex items-center gap-2.5 border border-bone/25 bg-ink py-1.5 pl-3 pr-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-bone/50 ${className}`}
     >
       <span className="text-mute group-aria-checked:text-bone">Streamer<span className="max-sm:hidden"> mode</span></span>

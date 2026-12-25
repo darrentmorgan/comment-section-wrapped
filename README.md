@@ -2,7 +2,14 @@
 
 A browser-only experiment in how AI models read a YouTube comment section. It labels moods, groups recurring commenters and plays the result as a Wrapped-style story. The recorded model showdown compares readers' cost, latency and agreement, with caveats; agreement is not accuracy. No vendor sponsors or endorses this project.
 
-[Try the recorded MrBeast run](https://YOUR-PAGES-SITE.pages.dev/?replay=latest) (deployment URL placeholder). No keys needed: the demo includes a small sample of public comments with names and comment ids masked.
+There is no public site yet. The recorded MrBeast run plays on your own machine and needs no keys:
+
+```bash
+pnpm i && pnpm build
+python3 -m http.server 4871 --directory out   # any static file server works
+```
+
+Then open `http://localhost:4871/?replay=latest`. The demo includes a small sample of public comments with names and comment ids masked.
 
 ## Bring your own keys
 
@@ -28,7 +35,7 @@ Open the URL Next prints. No environment variables are needed for the site. `?re
 
 ## Deploy to Cloudflare Pages
 
-Connect the repository, set the build command to `pnpm build` and the output directory to `out`. Environment variables: none needed. The build embeds Cloudflare's commit SHA (or GitHub's, or the current git commit) for the footer. The export includes `/privacy/`, `/demo/` and `_headers`.
+Connect the repository, set the build command to `pnpm build` and the output directory to `out`. Environment variables: none needed on `wrapped.notatowel.com`; on any other address set `SITE_URL` (for example `https://your-project.pages.dev`) so link previews point at the right host. The build embeds Cloudflare's commit SHA (or GitHub's, or the current git commit) for the footer. The export includes `/privacy/`, `/demo/` and `_headers`.
 
 To verify where keys go, open the DevTools **Network** tab and test or run with your keys. Requests go straight to `api.scaledown.xyz`, `openrouter.ai` or `www.googleapis.com`. On Cloudflare Pages, the CSP in `public/_headers` blocks connections to any other destination. Local Next dev does not apply Cloudflare's headers. Fonts are self-hosted by `next/font`.
 
@@ -60,6 +67,7 @@ A seeded, stratified sample (default 1,000 comments, oversampling rare vibes plu
 | --- | --- | --- |
 | ScaleDown classify-1 | `POST /v1/scaledown` | Decisions API, one comment per request, returns probabilities |
 | Jev 1.13 | OpenRouter `alpha/decisions` | Same request shape and questions as above |
+| OpenAI Decisions (gpt-6-luna) | OpenAI `v1/decisions` | Same rubric; needs `OPENAI_API_KEY`, skipped without it |
 | Claude Haiku 5.5, Gemma 4 26B, GPT-5.6 Luna | OpenRouter chat, JSON output | One hard label, no probabilities |
 | ScaleDown batch classify | chat route, 50 per request | **Different job**: vibe only, the app's own tuned prompt. Reported but never ranked against the rest |
 | Always supportive, keyword rules | local | Free baselines, the bar to beat |
@@ -81,7 +89,7 @@ pnpm showdown --run <runId> --only scaledown,scaledown-batch,always-supportive,r
 pnpm showdown --run <runId> --fresh         # ignore saved results and start over
 ```
 
-Options: `--n 1000` sample size, `--referee-n 250`, `--extra 20` (extra referee passes for the funniest disagreements), `--probe 60`, `--seed N`, `--only a,b`, `--skip a,b`. Reader ids: `scaledown`, `scaledown-batch`, `jev`, `haiku`, `gemma`, `luna`, `always-supportive`, `rules`, `referee-sonnet`, `referee-opus`.
+Options: `--n 1000` sample size, `--referee-n 250`, `--extra 20` (extra referee passes for the funniest disagreements), `--probe 60`, `--seed N`, `--only a,b`, `--skip a,b`. Reader ids: `scaledown`, `scaledown-batch`, `jev`, `openai-decisions`, `haiku`, `gemma`, `luna`, `always-supportive`, `rules`, `referee-sonnet`, `referee-opus`.
 
 A full run with every key costs roughly $0.70 and takes a few minutes (referees are most of it). It writes `<runs dir>/<runId>/showdown.json` (gitignored) and is resumable: a lane is reused only when its fingerprint (questions, seed, model, price, concurrency, threshold, base URL) is unchanged. Without `OPENROUTER_API_KEY` nothing breaks; the story simply shows fewer lanes, and the missing ones light up on the next run once the key exists. The site reads only exported demo showdown assets. Live browser runs have no showdown; `?mock=1` uses a clearly labelled static SIMULATED fixture.
 

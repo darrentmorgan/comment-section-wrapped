@@ -12,6 +12,7 @@ import { fmtDuration, fmtInt, fmtMoney, fmtMonth, pct } from "./format";
 import { Avatar, CommentText, Handle } from "./mask";
 import { AgreementSlide, CardsSlide, DisagreeSlide, EDGE_FIRST_MS, EDGE_STEP_MS, EdgeSlide, RaceSlide, VerdictSlide } from "./ShowdownSlides";
 import { type ShowdownView, edgeOf, pickDisagreements, ran } from "./showdown";
+import { spacePausesStory } from "./progress";
 import { KIND_META, VIBE_META, VIBE_ORDER, sentColor, spread } from "./vibes";
 
 const first = (r: WrappedResult, k: PersonaKind) => r.personas.find((p) => p.kind === k && cameraSafe(p.headlineComment));
@@ -478,9 +479,9 @@ function ReceiptSlide({ r, replay, hasShowdown }: { r: WrappedResult; replay?: s
   return (
     <Shell accent="#7fa88a">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="display-soft text-[calc(var(--kb)*clamp(1.4rem,4.4vmin,3rem))]">
+        <motion.h2 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="display-soft text-[calc(var(--kb)*clamp(1.4rem,4.4vmin,3rem))]">
           The first reader (ScaleDown batch classify, 50 comments per request) got through <b className="font-semibold">{fmtInt(r.totals.comments)}</b> comments.
-        </motion.p>
+        </motion.h2>
         {r.demo && <span className="kicker border border-critical/70 px-3 py-1 !text-critical">Simulated demo data</span>}
         {replay && !r.demo && <span className="kicker border border-bone/25 px-3 py-1">Replay of a live run, {replay}</span>}
       </div>
@@ -618,7 +619,7 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === " ") {
+      else if (e.key === " " && spacePausesStory(e.target)) {
         e.preventDefault();
         setPaused((p) => !p);
       } else if (e.key === "Escape") onFinish();
@@ -630,7 +631,8 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
   const cur = slides[idx];
 
   return (
-    <section
+    <main
+      aria-label="Story"
       className="story-root fixed inset-0 z-10 select-none bg-ink"
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest("[data-nonav]")) return;
@@ -653,6 +655,7 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
         setPaused(false);
       }}
     >
+      <h1 className="sr-only">{result.channel.title} Wrapped</h1>
       <motion.div key={cur.id} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.3 }}>
         {cur.render()}
       </motion.div>
@@ -680,6 +683,13 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
         <button type="button" onClick={onFinish} className="border border-bone/20 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-bone/85 transition-colors hover:border-bone/50">
           Skip<span className="max-sm:hidden"> to summary</span>
         </button>
+        {/* Tap zones and keys drive the story; these give screen readers and Tab users the same controls. Visible on focus. */}
+        {([["Previous slide", prev], [paused ? "Play" : "Pause", () => setPaused((p) => !p)], ["Next slide", next]] as const).map(([label, act], i) => (
+          <button key={i} type="button" onClick={act} className="sr-only border border-bone/20 bg-ink text-[11px] font-semibold uppercase tracking-[0.14em] text-bone/85 focus-visible:not-sr-only focus-visible:px-3 focus-visible:py-1.5">
+            {label}
+          </button>
+        ))}
+        <span className="sr-only" role="status">Slide {idx + 1} of {slides.length}</span>
         {paused && <span className="bg-bone px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">Paused</span>}
       </div>
 
@@ -688,6 +698,6 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
           Demo mode · fictional data and people
         </div>
       )}
-    </section>
+    </main>
   );
 }

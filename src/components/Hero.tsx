@@ -90,7 +90,7 @@ export function Hero({
   };
 
   return (
-    <section className="relative isolate flex min-h-dvh flex-col overflow-hidden">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden">
       <CommentWall
         ambient={AMBIENT}
         preseed
@@ -192,6 +192,6 @@ export function Hero({
         <p className="text-[13px] text-mute">A side project by an independent creator. Not sponsored by, or affiliated with, any model vendor.</p>
         <SiteFooter />
       </div>
-    </section>
+    </main>
   );
 }

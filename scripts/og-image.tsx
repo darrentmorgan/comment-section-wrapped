@@ -42,7 +42,7 @@ async function main() {
               <div key={i} style={{ display: "flex", flexGrow: m.share, background: m.color }} />
             ))}
           </div>
-          <div style={{ display: "flex", fontSize: 30, color: MUTE }}>7 models · 59,751 MrBeast comments · bring your own keys</div>
+          <div style={{ display: "flex", fontSize: 30, color: MUTE }}>59,751 MrBeast comments · 7 AI readers compared on 1,000</div>
         </div>
       </div>
     ),

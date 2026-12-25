@@ -46,3 +46,9 @@ export function replayParam(search: string): { id: string | null; debug: boolean
   const id = raw && SAFE_ID.test(raw) && !raw.includes("..") ? raw : null;
   return { id, debug: p.get("debug") === "1" };
 }
+
+/** Space pauses the story, except on a focused control, where it must press that control. */
+export function spacePausesStory(target: EventTarget | null): boolean {
+  const el = target as { matches?: (selector: string) => boolean } | null;
+  return !el?.matches?.("button, a, input, select");
+}

@@ -1,3 +1,6 @@
 allowBuilds:
   esbuild: false
   unrs-resolver: false
+# Next pins an old postcss with known advisories. It only runs at build time here, on this repo's own CSS.
+overrides:
+  next>postcss: ^8.5.23
