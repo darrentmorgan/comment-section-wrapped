@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { RunRecorder, isSafeRunId, listRuns, loadRun, makeRunId, replaySchedule, saveRun } from "../runs";
+import { assertRunNotExpired, RunRecorder, isSafeRunId, listRuns, loadRun, makeRunId, replaySchedule, saveRun } from "../runs";
 import type { ClassifiedComment, ProgressEvent, WrappedResult } from "../types";
 
 let dir: string;
@@ -99,6 +99,15 @@ describe("save / list / load", () => {
 
   it("list on a missing directory is empty", async () => {
     expect(await listRuns(path.join(dir, "missing"))).toEqual([]);
+  });
+
+  it("refuses a recording older than YouTube's 30 days", async () => {
+    const made = new Date(2026, 0, 1);
+    const id = await saveRun({ events: [], result: result(), comments: [], now: made }, dir);
+    const day = 86_400_000;
+    await expect(assertRunNotExpired(id, dir, +made + 29 * day)).resolves.toBeUndefined();
+    await expect(assertRunNotExpired(id, dir, +made + 31 * day)).rejects.toThrow(/over 30 days old.*delete/);
+    await expect(assertRunNotExpired("../x", dir)).rejects.toThrow(/Invalid run id/);
   });
 });
 

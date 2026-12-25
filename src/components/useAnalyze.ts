@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveDemoId, staticReplay } from "./staticReplay";
 import { keysToEnv, type Keys } from "@/lib/keystore";
+import { LIVE_TOOL_OFF, liveToolEnabled } from "@/lib/liveTool";
 import { runAnalysis } from "@/lib/pipeline";
 import type { AnalyzeRequest, ClassifiedComment, ProgressEvent, VideoInfo, WrappedResult } from "@/lib/types";
 
@@ -134,6 +135,7 @@ export function useAnalyze(keys: Keys = {}) {
     const ac = new AbortController();
     abort.current = ac;
     const replay = "replay" in kind ? kind.replay : null;
+    if (!replay && !liveToolEnabled()) return setState({ ...INITIAL, error: LIVE_TOOL_OFF });
     setState({ ...INITIAL, phase: "reading", startedAt: performance.now(), replayId: replay });
     const mock = new URLSearchParams(window.location.search).has("mock");
     try {

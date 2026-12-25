@@ -9,6 +9,7 @@ import { CommentWall } from "./CommentWall";
 import { fmtInt } from "./format";
 import { VIBE_META, VIBE_ORDER } from "./vibes";
 import { Avatar } from "./mask";
+import { YouTubeSource } from "./YouTubeNotice";
 import { AMBIENT } from "./ambient";
 import { isMadeUpChannel } from "@/lib/util";
 import { replayDateLabel, videosOpened } from "./progress";
@@ -123,6 +124,8 @@ export function Reading({ s, streamer }: { s: AnalyzeState; streamer: boolean })
           })}
         </ol>
       </header>
+
+      {!madeUp && <YouTubeSource className="mx-auto w-full max-w-[1280px] px-[max(1.25rem,4vw)] pt-3 text-[13px] text-mute" />}
 
       {/* money shot */}
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center px-[max(1.25rem,4vw)] py-4 text-center">

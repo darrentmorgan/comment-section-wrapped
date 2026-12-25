@@ -58,7 +58,7 @@ describe("browser integration", () => {
     expect(SHOWDOWN_FIXTURE.simulated).toBe(true);
   });
   it("enables keyed runs with provider choice and 300-comment default", () => {
-    const html = renderToStaticMarkup(createElement(Hero, { onRun: vi.fn(), streamer: true, keys: { youtube: "yt-test", scaledown: "sk-test", openrouter: "sk-test" }, onKeysChange: vi.fn(), remember: false, onRemember: vi.fn(), keysOpen: true }));
+    const html = renderToStaticMarkup(createElement(Hero, { onRun: vi.fn(), streamer: true, keys: { youtube: "yt-test", scaledown: "sk-test", openrouter: "sk-test" }, onKeysChange: vi.fn(), remember: false, onRemember: vi.fn(), keysOpen: true, agreed: true }));
     expect(html).toContain('aria-label="Provider"');
     expect(html).toContain('<option value="300" selected="">');
     expect(html).toContain('<option value="60" selected="">');
@@ -76,7 +76,7 @@ describe("browser integration", () => {
     expect(read("LICENSE")).toContain("Copyright (c) 2026 Darren Morgan");
   });
   it("leads with the demo and gates live controls", () => {
-    const html = renderToStaticMarkup(createElement(Hero, { onRun: vi.fn(), onReplay: vi.fn(), streamer: true, keys: {}, onKeysChange: vi.fn(), remember: false, onRemember: vi.fn(), keysOpen: true }));
+    const html = renderToStaticMarkup(createElement(Hero, { onRun: vi.fn(), onReplay: vi.fn(), streamer: true, keys: {}, onKeysChange: vi.fn(), remember: false, onRemember: vi.fn(), keysOpen: true, agreed: true }));
     for (const text of ["Watch the demo", "Run it on any channel", "Bring your own keys", "About", "10,000 daily YouTube units", "Privacy", "Source"]) expect(html).toContain(text);
     expect(html).toMatch(/disabled=""[^>]*>Run/);
     expect(html).not.toContain("Run demo");

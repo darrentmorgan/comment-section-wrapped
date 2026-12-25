@@ -106,6 +106,18 @@ export async function saveRun(input: SaveInput, dir: string = runsDir()): Promis
   return id;
 }
 
+/** YouTube's developer policies (III.E.4.d) let data fetched with an API key be stored for at most 30 days. */
+export const MAX_RUN_AGE_DAYS = 30;
+
+/** Refuses a recording that is too old to keep, and says what to delete. Throws too when its age cannot be read. */
+export async function assertRunNotExpired(id: string, dir: string = runsDir(), now: number = Date.now()): Promise<void> {
+  if (!isSafeRunId(id)) throw new Error("Invalid run id.");
+  const root = path.join(dir, id);
+  const { createdAt } = JSON.parse(await readFile(path.join(root, "meta.json"), "utf8")) as RunMeta;
+  const days = (now - Date.parse(createdAt)) / 86_400_000;
+  if (!(days <= MAX_RUN_AGE_DAYS)) throw new Error(`This recording is over ${MAX_RUN_AGE_DAYS} days old. YouTube's policy says to delete it: remove ${root} and any exports made from it, then record again.`);
+}
+
 /** Completed runs (those with a result), newest first. */
 export async function listRuns(dir: string = runsDir()): Promise<RunMeta[]> {
   let names: string[];

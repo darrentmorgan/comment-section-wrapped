@@ -1,3 +1,5 @@
+import { LIVE_TOOL_OFF, liveToolEnabled } from "./liveTool";
+
 export interface KeyCheckResult {
   ok: boolean;
   message: string;
@@ -32,6 +34,7 @@ function describeResponse(provider: Provider, response: Response, body: CheckBod
 }
 
 async function check(provider: Provider, url: string, init: RequestInit, fetchImpl: typeof fetch): Promise<KeyCheckResult> {
+  if (!liveToolEnabled()) return { ok: false, message: LIVE_TOOL_OFF };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {

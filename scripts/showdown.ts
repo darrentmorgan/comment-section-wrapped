@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { resummarizeShowdown, runShowdown } from "../src/lib/showdown/runner";
-import { listRuns } from "../src/lib/runs";
+import { assertRunNotExpired, listRuns } from "../src/lib/runs";
 import type { ProgressEvent } from "../src/lib/types";
 
 if (process.argv.includes("--help")) {
@@ -31,6 +31,7 @@ async function main() {
     if (!runId) throw new Error("No saved runs. Pass --run <id>.");
     console.log(`No --run given, using the newest saved run: ${runId}`);
   }
+  await assertRunNotExpired(runId);
   if (flag("resummarize")) {
     // Free: recomputes the summary from saved answers, makes no API calls.
     const file = await resummarizeShowdown(runId);

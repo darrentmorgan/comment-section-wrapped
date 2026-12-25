@@ -3,6 +3,9 @@
  * Every screen is saved to screenshots/. Fails on console errors, sideways scroll, and text that is cut off,
  * off screen or on top of other text.
  *
+ * A demo-only build must also ask no other host for anything. With NEXT_PUBLIC_LIVE_TOOL=on for both the build and the
+ * walk, it looks at the live tool's own screens instead (no keys, so nothing is fetched).
+ *
  *   pnpm build && pnpm exec playwright install chromium && pnpm walk
  */
 import { createServer } from "node:http";
@@ -11,7 +14,8 @@ import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 const ROOT = resolve("out");
-const SHOTS = resolve("screenshots");
+const LIVE = process.env.NEXT_PUBLIC_LIVE_TOOL === "on";
+const SHOTS = resolve(LIVE ? "screenshots/live-tool" : "screenshots");
 const VIEWPORTS = [
   { name: "phone", width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { name: "laptop", width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
@@ -132,6 +136,10 @@ async function walk(browser, origin, { name, ...size }) {
     fault(`console error: ${m.text()}`);
   });
 
+  page.on("request", (r) => {
+    if (!LIVE && /^(https?|wss?):/.test(r.url()) && !r.url().startsWith(origin)) fault(`demo-only build asked another host: ${new URL(r.url()).origin}`);
+  });
+
   const look = async (label, { story = false, fullPage = false, demo = false } = {}) => {
     where = label;
     for (const f of await page.evaluate(layoutFaults, { story })) fault(f);
@@ -148,11 +156,27 @@ async function walk(browser, origin, { name, ...size }) {
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.waitForTimeout(1500);
   await look("home", { fullPage: true, demo: true });
-  await page.getByRole("button", { name: /any channel/i }).click();
-  await page.waitForTimeout(500);
-  await look("home-keys", { fullPage: true });
+  const liveButton = page.getByRole("button", { name: /any channel/i });
+  if (LIVE) {
+    await liveButton.click();
+    await look("consent", { fullPage: true });
+    if (await page.locator("input").count()) fault("keys or channel can be typed before the terms are agreed to");
+    await page.getByRole("button", { name: /^I agree/ }).click();
+    await page.waitForTimeout(500);
+    if (!(await page.locator("#channel").count())) fault("agreeing does not open the channel form");
+    await look("keys", { fullPage: true });
+  } else if ((await liveButton.count()) || (await page.locator("input").count())) fault("the live tool shows in a demo-only build");
   await page.goto(`${origin}/privacy/`);
   await look("privacy", { fullPage: true });
+  if (LIVE) {
+    await context.close();
+    return faults;
+  }
+  // a stray sign-in return must not open or contact anything
+  await page.goto(`${origin}/?code=stray`);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  where = "stray sign-in return";
+  if (await page.locator("input").count()) fault("a sign-in return opens the live tool in a demo-only build");
 
   await page.goto(`${origin}/?replay=latest`);
   await page.getByText("comments pulled").waitFor();

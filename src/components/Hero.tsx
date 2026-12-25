@@ -7,7 +7,9 @@ import { CommentWall } from "./CommentWall";
 import { fmtInt } from "./format";
 import { KeysPanel } from "./KeysPanel";
 import { SiteFooter } from "./SiteFooter";
+import { YouTubeConsent } from "./YouTubeNotice";
 import type { Keys } from "@/lib/keystore";
+import { liveToolEnabled } from "@/lib/liveTool";
 import { estimateRun } from "@/lib/estimate";
 import { DEFAULT_MAX_VIDEOS } from "@/lib/util";
 import type { LiveOptions } from "./useAnalyze";
@@ -22,7 +24,7 @@ interface SavedRun {
 
 export function Hero({
   onRun, onReplay, error, streamer, initialValue = "", initialDemo = false,
-  keys, onKeysChange, remember, onRemember, keysOpen = false, authError,
+  keys, onKeysChange, remember, onRemember, keysOpen = false, authError, agreed = false, onAgree,
 }: {
   onRun: (channel: string, options: LiveOptions) => void;
   onReplay?: (id: string) => void;
@@ -36,7 +38,11 @@ export function Hero({
   onRemember: (remember: boolean) => void;
   keysOpen?: boolean;
   authError?: string;
+  /** the visitor has accepted the YouTube terms and the privacy policy, which the live tool needs first */
+  agreed?: boolean;
+  onAgree?: () => void;
 }) {
+  const live = liveToolEnabled();
   const [value, setValue] = useState(initialValue);
   const [demoChip, setDemoChip] = useState(initialDemo);
   const [expanded, setExpanded] = useState(keysOpen || !!initialValue);
@@ -114,17 +120,20 @@ export function Hero({
           transition={{ delay: 0.9, duration: 0.8 }}
           className="mt-[3.2vmin] max-w-[34ch] text-[clamp(1.05rem,2.6vmin,1.6rem)] [@media(orientation:portrait)]:text-[clamp(1.0625rem,3.6vw,2rem)] leading-snug text-mute"
         >
-          An experiment in how models read a comment section. Watch the demo, or bring your own keys to read a channel and find its moods and recurring stories.
+          {live
+            ? "An experiment in how models read a comment section. Watch the demo, or bring your own keys to read a channel and find its moods and recurring stories."
+            : "An experiment in how models read a comment section. Watch the demo to meet a made-up channel, its moods and its recurring characters."}
         </motion.p>
 
         <div className="mt-[max(1.75rem,4vmin)] flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
           <button type="button" onClick={() => onReplay?.("latest")} className="w-full bg-bone px-6 py-4 text-[15px] font-semibold text-ink hover:opacity-85 sm:w-auto sm:text-sm">Watch the demo</button>
-          <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="w-full border border-bone/40 px-6 py-4 text-[15px] text-bone hover:border-bone sm:w-auto sm:text-sm">Run it on any channel</button>
+          {live && <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="w-full border border-bone/40 px-6 py-4 text-[15px] text-bone hover:border-bone sm:w-auto sm:text-sm">Run it on any channel</button>}
         </div>
         {recording && <p className="mt-3 text-sm text-mute">{recording.madeUp ? `${recording.channelTitle}, a made-up channel · ${fmtInt(recording.comments)} made-up comments` : `${recording.channelTitle} · ${fmtInt(recording.comments)} comments`} · no keys needed</p>}
         {error && <p role="alert" className="mt-4 border-l-2 border-toxic pl-3 text-sm text-bone">{error}</p>}
 
-        {expanded && <>
+        {live && expanded && !agreed && <div className="mt-8"><YouTubeConsent onAgree={() => onAgree?.()} /></div>}
+        {live && expanded && agreed && <>
           <div className="mt-8"><KeysPanel keys={keys} onChange={onKeysChange} remember={remember} onRemember={onRemember} callbackError={authError} /></div>
         <motion.form
           onSubmit={submit}
@@ -190,7 +199,7 @@ export function Hero({
       </div>
 
       <div className="px-[max(1.25rem,4vw)]">
-        <p className="text-[13px] text-mute">A side project by an independent creator. Not sponsored by, or affiliated with, any model vendor.</p>
+        <p className="text-[13px] text-mute">A side project by an independent creator. Not sponsored by, or affiliated with, YouTube or any model vendor.</p>
         <SiteFooter />
       </div>
     </main>

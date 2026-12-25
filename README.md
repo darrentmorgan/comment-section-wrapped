@@ -15,9 +15,25 @@ The demo channel, "Moderately Assembled", is made up, and so are its videos, com
 
 The model showdown in the demo is the one real part. I ran it on 14 October 2026 on 1,000 real comments, which are not included; only the results about the models are. The models never read the made-up comments.
 
+## The live tool is switched off by default
+
+The code can also read a real channel with your own keys. A normal build only plays the demo: the button and forms are gone, the functions that would contact YouTube or an AI provider refuse to run, and on Cloudflare Pages the content security policy blocks those hosts. One switch, set at build time, turns it on:
+
+```bash
+NEXT_PUBLIC_LIVE_TOOL=on pnpm dev                  # or: NEXT_PUBLIC_LIVE_TOOL=on pnpm build
+```
+
+Why it is off, from reading YouTube's rules in December 2026 (this is not legal advice):
+
+- **Mood scores need permission.** The [developer policies](https://developers.google.com/youtube/terms/developer-policies) (III.E.4.h) say an app must not use API data "to create new or derived data or metrics". An [added policy](https://developers.google.com/youtube/terms/derived-metrics-policy) does allow sentiment read from comments, using aggregate data, but [only for audited developers](https://developers.google.com/youtube/terms/revision-history) with an analytics use case who applied for it.
+- **Visitors' own keys look like the wrong fit.** The same policies (III.D.1) ask for exactly one API project per app and say not to let others use your key. Here every visitor would bring a different project, and an approval would not cover them.
+- **Labels on single commenters go further.** The added policy talks about aggregate sentiment, not a verdict on one person.
+
+Before switching it on for a public site: get one API project through Google's [compliance audit and quota form](https://support.google.com/youtube/contact/yt_api_form) with the Analytics & Reporting use case, replace visitor keys with that project, and ask about the per-person characters. Also still to do then: the official "developed with YouTube" logo ([branding rules](https://developers.google.com/youtube/terms/branding-guidelines)), and the full text, video title and channel name with every comment shown ([minimum functionality](https://developers.google.com/youtube/terms/required-minimum-functionality)).
+
 ## Bring your own keys
 
-Choose **Run it on any channel**. Supply a [free ScaleDown key](https://scaledown.xyz), or use **Sign in with OpenRouter** (you can also paste an [OpenRouter key](https://openrouter.ai/keys)). You also need a YouTube Data API key:
+This section applies when the live tool is switched on. Choose **Run it on any channel** and agree to the terms. Supply a [free ScaleDown key](https://scaledown.xyz), or use **Sign in with OpenRouter** (you can also paste an [OpenRouter key](https://openrouter.ai/keys)). You also need a YouTube Data API key:
 
 1. [Create a Google Cloud project](https://console.cloud.google.com/projectcreate).
 2. [Enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com).
@@ -35,13 +51,13 @@ Requires Node 22 and pnpm:
 pnpm i && pnpm dev
 ```
 
-Open the URL Next prints. No environment variables are needed for the site. `?replay=latest` plays the demo; `pnpm demo` regenerates it from `src/lib/demo-text.ts` and `src/lib/demo.ts`; `?mock=1` enables the synthetic dev stream. `&pace=fast` shortens story slides; `&debug=1` shows the replay id.
+Open the URL Next prints. No environment variables are needed for the site. `?replay=latest` plays the demo; `pnpm demo` regenerates it from `src/lib/demo-text.ts` and `src/lib/demo.ts`; with the live tool switched on, `?mock=1` enables the synthetic dev stream. `&pace=fast` shortens story slides; `&debug=1` shows the replay id.
 
 ## Deploy to Cloudflare Pages
 
-Connect the repository, set the build command to `pnpm build` and the output directory to `out`. Environment variables: none needed on `wrapped.notatowel.com`; on any other address set `SITE_URL` (for example `https://your-project.pages.dev`) so link previews point at the right host. The build embeds Cloudflare's commit SHA (or GitHub's, or the current git commit) for the footer. The export includes `/privacy/`, `/demo/` and `_headers`.
+Connect the repository, set the build command to `pnpm build` and the output directory to `out`. Environment variables: none needed on `wrapped.notatowel.com`; on any other address set `SITE_URL` (for example `https://your-project.pages.dev`) so link previews point at the right host. Leave `NEXT_PUBLIC_LIVE_TOOL` unset to publish the demo only. The build embeds Cloudflare's commit SHA (or GitHub's, or the current git commit) for the footer. The export includes `/privacy/`, `/demo/` and `_headers`.
 
-To verify where keys go, open the DevTools **Network** tab and test or run with your keys. Requests go straight to `api.scaledown.xyz`, `openrouter.ai` or `www.googleapis.com`. On Cloudflare Pages, the CSP in `public/_headers` blocks connections to any other destination. Local Next dev does not apply Cloudflare's headers. Fonts are self-hosted by `next/font`.
+To verify where keys go, open the DevTools **Network** tab and test or run with your keys. In a demo-only build there are no requests to other hosts. With the live tool on, requests go straight to `api.scaledown.xyz`, `openrouter.ai` or `www.googleapis.com`. On Cloudflare Pages, the CSP in `public/_headers` blocks connections to any other destination. Local Next dev does not apply Cloudflare's headers. Fonts are self-hosted by `next/font`.
 
 ## Responsible use
 
@@ -63,7 +79,7 @@ The showdown CLI is local-only: `pnpm showdown --help` shows usage. It uses prov
 
 `src/lib/runs.ts` remains available for local Node tooling. A local recording in `.runs/<id>/` contains `events.jsonl`, `result.json` and `comments.jsonl`, with raw commenter data; keep it private. `scripts/export-demo.ts` turns a recording into a masked static copy for your own machine.
 
-YouTube's [developer policy](https://developers.google.com/youtube/terms/developer-policies) lets data fetched with an API key be stored for at most 30 days. Delete recordings and exports by then, and never commit or publish them. That is why the demo in this repo is made up.
+YouTube's [developer policy](https://developers.google.com/youtube/terms/developer-policies) lets data fetched with an API key be stored for at most 30 days. The showdown and export scripts refuse older recordings. Delete recordings and exports by then, and never commit or publish them. That is why the demo in this repo is made up.
 
 ## Model Showdown
 
@@ -114,7 +130,7 @@ pnpm showdown --help
 pnpm exec playwright install chromium && pnpm walk   # after a build
 ```
 
-`pnpm walk` plays the demo in a real browser at a phone and a laptop size, saves every screen to `screenshots/`, and fails on console errors, sideways scroll or text that is cut off or overlapping. CI runs all of these on every pull request and keeps the screenshots as an artifact.
+`pnpm walk` plays the demo in a real browser at a phone and a laptop size, saves every screen to `screenshots/`, and fails on console errors, sideways scroll or text that is cut off or overlapping, or on any request to another host. With `NEXT_PUBLIC_LIVE_TOOL=on` for both the build and the walk, it checks the live tool's consent, keys and privacy screens instead. CI runs all of these on every pull request and keeps the screenshots as an artifact.
 
 `pnpm build` produces the static `out/` directory. Preview it with a static file server; `next start` is not used for exported sites.
 

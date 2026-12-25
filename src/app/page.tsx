@@ -11,6 +11,7 @@ import { replayParam } from "@/components/progress";
 import { useAnalyze } from "@/components/useAnalyze";
 import { loadKeys, saveKeys, useKeys } from "@/lib/keystore";
 import { clearPendingSignIn, completeOpenRouterSignIn, stripAuthParams } from "@/lib/openrouterAuth";
+import { liveToolEnabled } from "@/lib/liveTool";
 import { isMadeUpChannel } from "@/lib/util";
 import { useShowdown } from "@/components/useShowdown";
 
@@ -22,6 +23,8 @@ export default function Home() {
   const { keys, remember, setKeys, setRemember } = useKeys();
   const [keysOpen, setKeysOpen] = useState(false);
   const [authError, setAuthError] = useState<string>();
+  // asked again after a reload: the privacy page promises that only keys are stored
+  const [agreed, setAgreed] = useState(false);
   // Share the exchange across Strict Mode effect replays; a PKCE code is single-use.
   const auth = useRef<Promise<{ key: string } | null> | null>(null);
   const { state, last, start, startReplay, reset, goto } = useAnalyze(keys);
@@ -45,6 +48,7 @@ export default function Home() {
       return;
     }
     window.history.replaceState(null, "", stripAuthParams(window.location.href));
+    if (!liveToolEnabled()) return clearPendingSignIn();
     setKeysOpen(true);
     auth.current ??= completeOpenRouterSignIn(search);
     void auth.current.then((connected) => {
@@ -81,6 +85,8 @@ export default function Home() {
           onRemember={setRemember}
           keysOpen={keysOpen}
           authError={authError}
+          agreed={agreed}
+          onAgree={() => setAgreed(true)}
           onReplay={(id) => {
             setReplayParam(id);
             startReplay(id);
@@ -106,7 +112,7 @@ export default function Home() {
       )}
       {/* On scrolling pages a fixed toggle covers content on a phone, so there it scrolls away with the page. */}
       <div className={`fixed right-[max(0.75rem,2vmin)] z-50 ${phase === "story" ? "top-[calc(max(0.75rem,2vmin)+14px)]" : "top-4"} ${phase === "idle" || phase === "dashboard" ? "max-sm:absolute" : ""}`}>
-        {!(madeUp && phase !== "idle") && <StreamerToggle on={streamer} onChange={setStreamer} />}
+        {liveToolEnabled() && !(madeUp && phase !== "idle") && <StreamerToggle on={streamer} onChange={setStreamer} />}
       </div>
       {debug && state.replayId && (
         <div className="fixed bottom-2 left-2 z-50 border border-bone/20 bg-ink px-3 py-1 text-[11px] text-mute">replay: {state.replayId}</div>

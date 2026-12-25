@@ -13,6 +13,7 @@ import {
 import { createClassifier as createOpenrouterClassifier, summarizeVerdict as summarizeOpenrouterVerdict, DEFAULT_MODEL } from "./openrouter";
 import { YoutubeError, collectChannelComments } from "./youtube";
 import { generateDemo } from "./demo";
+import { assertLiveTool } from "./liveTool";
 import { demoEvents } from "./demoRun";
 import { sentimentFromScores } from "./vibes";
 import { DEFAULT_COMMENTS_PER_VIDEO, DEFAULT_MAX_VIDEOS, pool, sleep as defaultSleep } from "./util";
@@ -81,6 +82,7 @@ export async function runAnalysis(req: AnalyzeRequest, emit: (e: ProgressEvent) 
     emit(e.type === "error" || e.type === "status" ? { ...e, message: scrub(e.message, keys) } : e);
   };
   try {
+    if (!req.demo) assertLiveTool();
     const selected = selectProvider(req, env);
     const ytKey = env.YOUTUBE_API_KEY?.trim();
     const live = !req.demo && !!selected && !!ytKey;

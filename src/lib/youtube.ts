@@ -1,6 +1,7 @@
-// YouTube Data API v3 client. Server-side only. Public data, API key auth, 1 quota unit per call used here.
+// YouTube Data API v3 client. Public data, API key auth, 1 quota unit per call used here.
 // Never calls search.list. Never logs comment text or handles.
 import type { RawComment, ResolvedChannel, VideoMeta } from "./raw";
+import { assertLiveTool } from "./liveTool";
 import { hash32, pool, sleep as defaultSleep } from "./util";
 
 const BASE = "https://www.googleapis.com/youtube/v3";
@@ -39,6 +40,7 @@ function ytBackoff(attempt: number, ctx: YtContext): number {
 }
 
 export async function ytGet<T = Record<string, unknown>>(path: string, params: Record<string, string | number | undefined>, ctx: YtContext): Promise<T> {
+  assertLiveTool();
   const f = ctx.fetchImpl ?? fetch;
   const sleep = ctx.sleep ?? defaultSleep;
   const qs = new URLSearchParams();
@@ -307,10 +309,13 @@ export function mapThread(t: ThreadItem, fallbackVideoId: string): RawComment | 
   };
 }
 
-// In-memory only (1h) so repeated demo recordings do not burn quota. Never persisted to disk (API ToS / privacy).
+// In this tab's memory only, for an hour at most, so running a channel twice does not burn quota. Never written to disk.
 const cache = new Map<string, { at: number; comments: RawComment[] }>();
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_VIDEOS = 60;
+
+/** Number of videos whose comments are held right now. */
+export const cachedVideoCount = () => cache.size;
 
 export function clearCommentCache() {
   cache.clear();
@@ -364,6 +369,9 @@ export async function fetchVideoComments(
   }
   if (cache.size >= CACHE_MAX_VIDEOS) cache.delete(cache.keys().next().value as string);
   cache.set(ck, { at: Date.now(), comments: all });
+  // drop it on time even if nobody asks for this video again; unref keeps Node from waiting on it
+  const timer: unknown = setTimeout(() => cache.delete(ck), CACHE_TTL_MS);
+  if (typeof timer === "object") (timer as { unref?: () => void } | null)?.unref?.();
   return { comments: all };
 }
 

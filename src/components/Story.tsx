@@ -7,6 +7,7 @@ import { usePhone, usePortrait } from "./usePortrait";
 import { EASE, Shell, Sub, Title } from "./storyKit";
 import { badDayCounts, cameraSafe } from "@/lib/personas";
 import { ArcTimeline, MiniArc, turningPoint } from "./ArcTimeline";
+import { YouTubeSource } from "./YouTubeNotice";
 import { CountUp } from "./CountUp";
 import { fmtDuration, fmtInt, fmtMoney, fmtMonth, pct } from "./format";
 import { Avatar, CommentText, Handle } from "./mask";
@@ -60,7 +61,7 @@ function IntroSlide({ r }: { r: WrappedResult }) {
       <Sub delay={1.3}>
         {r.demo
           ? `A made-up channel with ${r.videos.length} made-up videos, to show what the app finds in a comment section.`
-          : `The top ~1,000 comments on each of the last ${r.videos.length} videos, read by a model so I did not have to.`}
+          : `The top comments on each of the last ${r.videos.length} videos, read by a model so I did not have to.`}
       </Sub>
     </Shell>
   );
@@ -699,6 +700,7 @@ export function Story({ result, onFinish, replay, showdown }: { result: WrappedR
         {paused && <span className="bg-bone px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">Paused</span>}
       </div>
 
+      {!result.demo && <YouTubeSource className="absolute inset-x-[max(0.75rem,2vmin)] bottom-[max(0.5rem,1vmin)] z-30 text-[11px] leading-snug text-mute" />}
       {/* the comparison slides carry their own "real test" label instead */}
       {result.demo && !(cur.id.startsWith("sd-") && showdown?.separateSample) && (
         <div className="pointer-events-none absolute bottom-[max(0.75rem,2vmin)] left-[max(0.75rem,2vmin)] z-30 border border-bone/20 bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-bone/80">

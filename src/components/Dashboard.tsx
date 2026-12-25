@@ -1,6 +1,8 @@
 "use client";
 
 import { SiteFooter } from "./SiteFooter";
+import { YouTubeSource } from "./YouTubeNotice";
+import { liveToolEnabled } from "@/lib/liveTool";
 
 import { useState } from "react";
 import { motion } from "motion/react";
@@ -73,9 +75,11 @@ export function Dashboard({ result: r, onReplay, onReset, showdown }: { result: 
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <button onClick={onReplay} className="border border-bone/25 px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-bone/60">Replay story</button>
-            <button onClick={onReset} className="bg-bone px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-opacity hover:opacity-85">Analyze another channel</button>
+            <button onClick={onReset} className="bg-bone px-5 py-3.5 sm:py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-opacity hover:opacity-85">{liveToolEnabled() ? "Analyze another channel" : "Back to the start"}</button>
           </div>
         </div>
+
+        {!r.demo && <YouTubeSource className="mt-4 text-sm text-mute" />}
 
         <section className="mt-10 grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-4">
           {[

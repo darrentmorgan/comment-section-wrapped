@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   YoutubeError,
   cleanText,
+  cachedVideoCount,
   clearCommentCache,
   collectChannelComments,
   fetchVideoComments,
@@ -210,6 +211,19 @@ describe("comments", () => {
     await fetchVideoComments("v1", 10, mkctx(f));
     await fetchVideoComments("v1", 10, mkctx(f));
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops cached comments after an hour without being asked", async () => {
+    vi.useFakeTimers();
+    try {
+      await fetchVideoComments("v1", 10, mkctx(vi.fn(async () => json({ items: [thread("a", "UCx")] }))));
+      vi.advanceTimersByTime(59 * 60 * 1000);
+      expect(cachedVideoCount()).toBe(1);
+      vi.advanceTimersByTime(61 * 1000);
+      expect(cachedVideoCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
