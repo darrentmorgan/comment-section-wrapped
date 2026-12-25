@@ -332,7 +332,7 @@ function HeatGrid({ view }: { view: ShowdownView }) {
       <div className="grid gap-[3px]" style={{ gridTemplateColumns: `minmax(0,1.5fr) repeat(${n}, minmax(0,1fr))` }} role="table" aria-label="Pairwise agreement and kappa">
         <span />
         {m.ids.map((id) => (
-          <span key={id} className="sd-small truncate text-center text-mute" title={rd(id)?.label}>{rd(id)?.short ?? id}</span>
+          <span key={id} className="sd-small flex items-end justify-center text-center !leading-tight text-mute [overflow-wrap:anywhere]" title={rd(id)?.label}>{rd(id)?.short ?? id}</span>
         ))}
         {m.ids.map((row, i) => (
           <HeatRow key={row} label={rd(row)?.short ?? row} cells={m.ids.map((_, j) => ({ a: m.agreement[i][j], k: m.kappa[i][j], self: i === j }))} i={i} />
@@ -346,7 +346,7 @@ function HeatGrid({ view }: { view: ShowdownView }) {
 function HeatRow({ label, cells, i }: { label: string; cells: { a: number; k: number; self: boolean }[]; i: number }) {
   return (
     <>
-      <span className="sd-small flex items-center truncate text-mute">{label}</span>
+      <span className="sd-small flex items-center !leading-tight text-mute [overflow-wrap:anywhere]">{label}</span>
       {cells.map((c, j) => (
         <motion.span
           key={j}
