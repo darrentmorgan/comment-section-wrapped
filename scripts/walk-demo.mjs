@@ -54,15 +54,19 @@ function layoutFaults({ story }) {
     let opacity = 1;
     let hidden = false;
     let clip = null;
+    let scroller = null;
     let ellipsis = false;
     for (let a = el; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a);
       opacity *= Number(s.opacity);
-      if (s.display === "none" || s.visibility === "hidden" || (a.offsetWidth <= 1 && s.position === "absolute")) hidden = true;
+      if (s.display === "none" || s.visibility === "hidden" || (a.offsetWidth <= 2 && s.position === "absolute")) hidden = true;
       if (s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none") ellipsis = true;
       if (!clip && s.overflowX !== "visible") clip = a;
+      if (!scroller && ["auto", "scroll"].includes(s.overflowX)) scroller = a;
     }
     if (hidden || opacity < 0.1) continue;
+    // a wide table in its own sideways scroller is fine, and its pinned column covers other cells while it scrolls
+    if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
@@ -75,8 +79,7 @@ function layoutFaults({ story }) {
       if (r.left < -1 || r.right > W + 1) out.push(`off the side of the screen: ${label}`);
       else if (story && (r.top + slack < 0 || r.bottom - slack > H)) out.push(`off the top or bottom of the slide: ${label}`);
       else if (box && !ellipsis && (r.left < box.left - 2 || r.right > box.right + 2 || r.top + slack < box.top || r.bottom - slack > box.bottom)) {
-        const scrolls = ["auto", "scroll"].includes(getComputedStyle(clip).overflowX);
-        if (!scrolls) out.push(`cut off: ${label}`);
+        out.push(`cut off: ${label}`);
       }
     }
     const visible = box ? rects.filter((r) => r.bottom <= box.bottom + 2 && r.top >= box.top - 2 && r.right <= box.right + 2 && r.left >= box.left - 2) : rects;
@@ -89,6 +92,24 @@ function layoutFaults({ story }) {
     }
   }
   return [...new Set(out)];
+}
+
+/** Plants one of each fault and stops the run if the detector misses any, so a clean walk means something. */
+async function checkDetector(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const row = (style, inner) => `<div style="position:absolute;white-space:nowrap;font:20px sans-serif;${style}">${inner}</div>`;
+  await page.setContent(
+    row("top:0;left:0", "fine") +
+      row("top:100px;left:350px", "runs off the side") +
+      row("top:200px;left:0;width:40px;overflow:hidden", "cut by its box") +
+      row("top:300px;left:0", "underneath") + row("top:304px;left:20px", "on top") +
+      row("top:838px;left:0", "below the slide"),
+  );
+  const found = await page.evaluate(layoutFaults, { story: true });
+  const expected = [/^page scrolls sideways/, /^off the side.*runs off/, /^cut off.*cut by/, /^text on top.*underneath.*on top/, /^off the top or bottom.*below/];
+  const missed = expected.filter((e) => !found.some((f) => e.test(f)));
+  if (missed.length || found.some((f) => f.includes("fine"))) throw new Error(`The layout check is broken. Missed: ${missed.join(", ") || "none"}. Found: ${found.join("; ")}`);
+  await page.close();
 }
 
 async function walk(browser, origin, { name, ...size }) {
@@ -114,9 +135,11 @@ async function walk(browser, origin, { name, ...size }) {
   const look = async (label, { story = false, fullPage = false } = {}) => {
     where = label;
     for (const f of await page.evaluate(layoutFaults, { story })) fault(f);
+    // text shortened with an ellipsis is by design, but worth a look in the screenshot
+    const shortened = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => !e.closest(".wcard") && ((getComputedStyle(e).webkitLineClamp !== "none" && e.scrollHeight > e.clientHeight + 2) || (getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1))).map((e) => e.textContent.trim().slice(0, 50)));
     const file = `${name}-${String(++shot).padStart(2, "0")}-${label}.png`;
     await page.screenshot({ path: join(SHOTS, file), fullPage });
-    console.log(`  ${file}`);
+    console.log(`  ${file}${shortened.length ? ` (shortened: ${shortened.map((t) => JSON.stringify(t)).join(", ")})` : ""}`);
   };
 
   await page.goto(`${origin}/`);
@@ -164,6 +187,7 @@ const server = await serve();
 const browser = await chromium.launch();
 try {
   const origin = `http://127.0.0.1:${server.address().port}`;
+  await checkDetector(browser);
   const faults = (await Promise.all(VIEWPORTS.map((v) => walk(browser, origin, v)))).flat();
   if (faults.length) {
     console.error(`\n${faults.length} fault(s):\n${faults.map((f) => `- ${f}`).join("\n")}`);
